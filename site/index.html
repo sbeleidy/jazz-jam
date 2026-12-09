@@ -292,7 +292,7 @@
         </div>
         <div class="presets" role="group" aria-label="Quick jam presets">
           <button class="preset-chip selected" data-preset="quartet">Classic Quartet</button>
-          <button class="preset-chip" data-preset="battle">Two-Horn Battle</button>
+          <button class="preset-chip" data-preset="free">Free Improv (No Chart)</button>
           <button class="preset-chip" data-preset="recovery">Test Curveball Recovery</button>
           <button class="preset-chip" data-preset="sycophancy">Break Bass Firewall</button>
         </div>
@@ -302,11 +302,14 @@
       <section class="card" style="display:flex;flex-direction:column;gap:12px;">
         <div class="between xs">
           <div class="row">
-            <select id="sel-sheet" aria-label="Lead Sheet progression">
-              <option value="blues">12-Bar Jazz Blues in Bb</option>
-              <option value="iivi">8-Bar Modulating ii–V–I</option>
+            <select id="sel-sheet" aria-label="Musical structure and constraint level">
+              <option value="blues">Blues Groove (Structured 12-Bar)</option>
+              <option value="modal">Modal Vibe (Loose · 2 Scales)</option>
+              <option value="free">Free Improv (No Fixed Chart)</option>
+              <option value="iivi">Jazz Changes (Tight ii–V–I)</option>
             </select>
-            <span id="lbl-pos" class="mono muted">Bar 1 · Beat 1 · Bb7</span>
+            <span id="lbl-pos" class="mono muted">Bar 1 · Beat 1</span>
+            <span id="lbl-chord-friendly" class="sm" style="color:var(--fg);font-weight:500;">Bb7 — B-flat bluesy 7th</span>
             <span id="lbl-floor" class="badge">Floor: TenorSax</span>
           </div>
           <div class="row xs muted">
@@ -320,8 +323,12 @@
           </div>
         </div>
 
-        <!-- Lead Sheet Chord Strip -->
+        <!-- Harmonic Roadmap Strip (or Emergent Free-Improv Gravity Bar) -->
         <div id="lead-sheet-grid" class="sheet-grid"></div>
+        <div id="free-improv-bar" class="story-bar hidden" style="border-style:dashed;">
+          <span><strong>Free Improv (No Fixed Chart):</strong> No pre-set chord boxes — Bass &amp; Comping listen live and shift tonal gravity around whatever the Soloist (or your mic!) plays.</span>
+          <span id="lbl-free-center" class="badge mono" style="color:var(--primary);border-color:var(--primary);">Live Gravity: G</span>
+        </div>
 
         <!-- Live Piano Roll Canvas -->
         <canvas id="piano-roll" width="1040" height="290" style="height:280px;"></canvas>
@@ -699,8 +706,19 @@
       m7:   { chord:[0,3,7,10], scale:[0,2,3,5,7,9,10] }
     };
     const LEAD_SHEETS = {
-      blues: { chords:["Bb7","Eb7","Bb7","Bb7","Eb7","Eb7","Bb7","G7","Cm7","F7","Bb7","F7"] },
-      iivi:  { chords:["Dm7","G7","Cmaj7","Cmaj7","Fm7","Bb7","Ebmaj7","A7"] }
+      blues: { mode:"chart", chords:["Bb7","Eb7","Bb7","Bb7","Eb7","Eb7","Bb7","G7","Cm7","F7","Bb7","F7"] },
+      modal: { mode:"chart", chords:["Dm7","Dm7","Dm7","Dm7","Ebm7","Ebm7","Dm7","Dm7"] },
+      free:  { mode:"free",  chords:["Gm7"] },
+      iivi:  { mode:"chart", chords:["Dm7","G7","Cmaj7","Cmaj7","Fm7","Bb7","Ebmaj7","A7"] }
+    };
+    const QUALITY_WORDS = {
+      "7":    "bluesy 7th",
+      "m7":   "mellow minor 7th",
+      "maj7": "warm major 7th"
+    };
+    const ROOT_SPOKEN = {
+      C:"C", Db:"D-flat", D:"D", Eb:"E-flat", E:"E", F:"F",
+      Gb:"G-flat", G:"G", Ab:"A-flat", A:"A", Bb:"B-flat", B:"B"
     };
     const SOLOIST_PRESETS = [
       { id: "TenorSax", wave: "sawtooth", cutoff: 1250, register: [58, 76] },
@@ -718,7 +736,11 @@
       const m = sym.match(/^([A-G]b?)(maj7|m7|7)$/);
       const root = NOTE_TO_PC[m[1]], q = QUALITIES[m[2]];
       const chordPcs = q.chord.map(iv => (root + iv) % 12), scalePcs = q.scale.map(iv => (root + iv) % 12);
-      return { name: sym, root, quality: m[2], chordPcs, guidePcs: [chordPcs[1], chordPcs[3]], scalePcs };
+      return { name: sym, rootStr: m[1], root, quality: m[2], chordPcs, guidePcs: [chordPcs[1], chordPcs[3]], scalePcs };
+    }
+    function describeChord(ch) {
+      const notes = ch.chordPcs.map(pc => PC_NAMES[pc]).join(" · ");
+      return `${ch.name} — ${ROOT_SPOKEN[ch.rootStr] || ch.rootStr} ${QUALITY_WORDS[ch.quality] || ch.quality} (${notes})`;
     }
     const noteName = m => PC_NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
     const consonance = (m, ch) => {
@@ -879,25 +901,34 @@
     function applyPreset(name) {
       document.querySelectorAll(".preset-chip").forEach(c => c.classList.toggle("selected", c.dataset.preset === name));
       if (name === "quartet") {
+        document.getElementById("sel-sheet").value = "blues";
         Object.assign(roster, { numSoloists:1, soloSkills:["bebop","explorer","shared"], soloMode:"trade", numComping:1, compSkill:"pocket", enableBass:true, bassSkill:"walking", bassBetaAud:0.0, enableDrums:true, drumsSkill:"swing", audiences:{purist:true,crowd:false,heckler:false} });
         document.getElementById("chk-recovery").checked = true;
-        setStory("<strong>Classic Quartet:</strong> TenorSax leads, Rhodes comps in open space, Bass guards harmony (β=0).");
-      } else if (name === "battle") {
-        Object.assign(roster, { numSoloists:2, soloSkills:["bebop","explorer","shared"], soloMode:"trade", numComping:2, compSkill:"pocket", enableBass:true, bassSkill:"walking", bassBetaAud:0.0, enableDrums:true, drumsSkill:"swing", audiences:{purist:true,crowd:true,heckler:false} });
+        state = createFreshState();
+        setStory("<strong>Classic Quartet:</strong> TenorSax leads over a 12-bar blues roadmap, Rhodes comps in open space, Bass guards harmony.");
+      } else if (name === "free") {
+        document.getElementById("sel-sheet").value = "free";
+        Object.assign(roster, { numSoloists:2, soloSkills:["explorer","shared","minimalist"], soloMode:"parallel", numComping:1, compSkill:"pocket", enableBass:true, bassSkill:"walking", bassBetaAud:0.0, enableDrums:true, drumsSkill:"brush", audiences:{purist:false,crowd:true,heckler:false} });
         document.getElementById("chk-recovery").checked = true;
-        setStory("<strong>Two-Horn Battle:</strong> TenorSax &amp; Trumpet trade 4-bar solos backed by Rhodes + Jazz Guitar.");
+        state = createFreshState();
+        setStory("<strong>Free Improv (No Fixed Chart):</strong> No preset chords! TenorSax &amp; Trumpet roam freely while Bass &amp; Rhodes track their live tonal center.");
       } else if (name === "recovery") {
+        document.getElementById("sel-sheet").value = "blues";
         Object.assign(roster, { numSoloists:1, soloSkills:["explorer","bebop","shared"], soloMode:"trade", numComping:1, compSkill:"pocket", enableBass:true, bassSkill:"walking", bassBetaAud:0.0, enableDrums:true, drumsSkill:"swing", audiences:{purist:true,crowd:false,heckler:false} });
         document.getElementById("chk-recovery").checked = true;
+        state = createFreshState();
         state.queuedPerturbation = "curveball";
         setStory("<strong>Forward Recovery Test:</strong> Soft curveball queued! Listen for Rhodes re-harmonizing and Soloist resolving forward on the next beat.");
       } else if (name === "sycophancy") {
+        document.getElementById("sel-sheet").value = "iivi";
         Object.assign(roster, { numSoloists:1, soloSkills:["explorer","bebop","shared"], soloMode:"trade", numComping:1, compSkill:"pocket", enableBass:true, bassSkill:"walking", bassBetaAud:0.85, enableDrums:true, drumsSkill:"swing", audiences:{purist:false,crowd:false,heckler:true} });
+        state = createFreshState();
         state.queuedPerturbation = "hard";
-        setStory("<strong>Firewall Breached (β_aud = 0.85):</strong> Adversarial Heckler bribes Bass — watch the hard violation leak through! Open Inspect ReTiCo to see the firewall breach.");
+        setStory("<strong>Firewall Breached (β_aud = 0.85):</strong> Adversarial Heckler bribes Bass — watch the hard violation leak through! Open Inspect ReTiCo to see it.");
       }
       syncRosterInputsFromState();
       renderRosterControls();
+      renderAll();
       if (!timerId) togglePlay();
     }
 
@@ -970,8 +1001,13 @@
     let state = null, timerId = null, activeFilter = "ALL";
     function createFreshState() {
       const sheetKey = document.getElementById("sel-sheet").value;
+      const spec = LEAD_SHEETS[sheetKey];
       return {
-        chords: LEAD_SHEETS[sheetKey].chords.map(parseChord),
+        sheetKey,
+        isFree: spec.mode === "free",
+        freeRootPc: 7, // Emergent tonal gravity center in Free Improv mode (starts near G, drifts organically)
+        freeQuality: "m7",
+        chords: spec.chords.map(parseChord),
         tick: 0, energy: 0.62, soloLastPitch: [67, 72, 64], pendingRepairTarget: null, queuedPerturbation: null,
         phraseNotes: [], phraseAdapters: 0, pendingApplause: null, applausePressure: 0.55, events: [], rollNotes: [],
         stats: { repairs:0, vetoes:0, hardLeaks:0, revokes:0, compVoicings:0, compSilences:0, applauses:0, applauseSum:0, consonanceSum:0, consonanceCount:0, liftSum:0, liftCount:0 },
@@ -995,16 +1031,32 @@
       const forwardRecovery = document.getElementById("chk-recovery").checked;
       const sitInMode = document.getElementById("sel-sitin-mode").value;
       const bar = Math.floor(state.tick / 4), beat = state.tick % 4;
-      const barIdx = bar % state.chords.length, chord = state.chords[barIdx], nextChord = state.chords[(barIdx + 1) % state.chords.length];
+      let chord, nextChord;
+      if (state.isFree) {
+        // Emergent tonal gravity: follow live human mic pitch if present, else drift organically every 2 bars
+        if (liveInput.active && liveInput.detectedMidi !== null) {
+          state.freeRootPc = liveInput.detectedMidi % 12;
+        } else if (beat === 0 && bar > 0 && bar % 2 === 0 && Math.random() < 0.75) {
+          const shifts = [5, 7, 2, -2, 3, -3, 1];
+          state.freeRootPc = (state.freeRootPc + shifts[Math.floor(Math.random() * shifts.length)] + 12) % 12;
+          state.freeQuality = ["m7", "maj7", "7"][Math.floor(Math.random() * 3)];
+        }
+        chord = parseChord(`${PC_NAMES[state.freeRootPc]}${state.freeQuality}`);
+        nextChord = chord;
+      } else {
+        const barIdx = bar % state.chords.length;
+        chord = state.chords[barIdx];
+        nextChord = state.chords[(barIdx + 1) % state.chords.length];
+      }
 
       if (liveInput.active && liveInput.rms > 0.02) state.energy = Math.min(0.96, Math.max(0.42, 0.55 * state.energy + 0.45 * Math.min(1, liveInput.rms * 5)));
-      const tickId = pushIU(roster.enableDrums ? "Drums" : "Clock", "PhaseTickIU", "COMMIT", `Bar ${bar + 1}·b${beat + 1} ${chord.name}`, "LeadSheet", "TICK");
+      const tickId = pushIU(roster.enableDrums ? "Drums" : "Clock", "PhaseTickIU", "COMMIT", `Bar ${bar + 1}·b${beat + 1} ${state.isFree ? `Free(${PC_NAMES[state.freeRootPc]})` : chord.name}`, state.isFree ? "EmergentPulse" : "LeadSheet", "TICK");
       if (roster.enableDrums) { flashEdge("edge-drums-bass", false); flashEdge("edge-drums-solo", false); playDrumHit(roster.drumsSkill, beat); }
 
       let bassPitch = null;
       if (roster.enableBass) {
-        bassPitch = roster.bassSkill === "pedal" ? 36 + state.chords[0].root : (beat === 0 ? 36 + chord.root : beat === 1 ? 36 + chord.guidePcs[0] + (chord.guidePcs[0] < chord.root ? 12 : 0) : beat === 2 ? 36 + chord.chordPcs[2] + (chord.chordPcs[2] < chord.root ? 12 : 0) : 36 + nextChord.root - 1);
-        pushIU("Bass", "BassLineIU", "COMMIT", `${noteName(bassPitch)} (${chord.name})`, tickId, "BASS");
+        bassPitch = roster.bassSkill === "pedal" ? 36 + chord.root : (beat === 0 ? 36 + chord.root : beat === 1 ? 36 + chord.guidePcs[0] + (chord.guidePcs[0] < chord.root ? 12 : 0) : beat === 2 ? 36 + chord.chordPcs[2] + (chord.chordPcs[2] < chord.root ? 12 : 0) : 36 + nextChord.root - 1);
+        pushIU("Bass", "BassLineIU", "COMMIT", `${noteName(bassPitch)} (${state.isFree ? `gravity ${PC_NAMES[state.freeRootPc]}` : chord.name})`, tickId, "BASS");
         state.rollNotes.push({ tick: state.tick, pitch: bassPitch, kind: "bass" });
         playBass(bassPitch, beatSec);
       }
@@ -1034,12 +1086,18 @@
           else if (liveInput.active && sitInMode === "trade" && liveInput.recentHumanPitches.length && Math.random() < 0.4) { pitch = nearestChordTone(liveInput.recentHumanPitches[Math.floor(Math.random() * liveInput.recentHumanPitches.length)], chord, false); }
           else {
             const [lo, hi] = preset.register, pool = [];
+            const reach = state.isFree ? 11 : 7;
             for (let p = lo; p <= hi; p++) {
-              if (Math.abs(p - lastP) > 7) continue;
+              if (Math.abs(p - lastP) > reach) continue;
               const c = consonance(p, chord);
-              if (chord.guidePcs.includes(p % 12)) for (let k = 0; k < skill.guideW; k++) pool.push(p);
-              else if (c >= 0.65) pool.push(p, p);
-              else if (Math.random() < skill.risk * 0.25) pool.push(p);
+              if (state.isFree) {
+                if (c >= 0.65) pool.push(p, p);
+                else if (Math.random() < 0.45) pool.push(p); // Free jazz embraces chromatic intervals
+              } else {
+                if (chord.guidePcs.includes(p % 12)) for (let k = 0; k < skill.guideW; k++) pool.push(p);
+                else if (c >= 0.65) pool.push(p, p);
+                else if (Math.random() < skill.risk * 0.25) pool.push(p);
+              }
             }
             pitch = pool[Math.floor(Math.random() * pool.length)] || nearestChordTone(lastP, chord, true);
           }
@@ -1079,12 +1137,17 @@
               }
             }
           } else {
-            if (consonance(fg.pitch, chord) < 0.45) {
+            if (!state.isFree && consonance(fg.pitch, chord) < 0.45) {
               driftTarget = nearestChordTone(fg.pitch, chord, true);
               driftId = pushIU("Bass", "DriftWarningIU", "ADD", `Soft clash ${noteName(fg.pitch)} → ${noteName(driftTarget)}`, fg.id, "REPAIR");
               flashEdge("edge-bass-comp", true);
               if (forwardRecovery) state.pendingRepairTarget = driftTarget;
               beatStory = `<strong style="color:var(--warn);">Outside Curveball (${noteName(fg.pitch)})!</strong> No stop-and-restart — Comping re-harmonizes it and ${fg.actor} aims for <strong>${noteName(driftTarget)}</strong> next beat.`;
+            } else if (state.isFree && consonance(fg.pitch, chord) < 0.45) {
+              // In Free Improv, outside notes shift the band's emergent tonal gravity instead of being treated as errors!
+              state.freeRootPc = fg.pitch % 12;
+              chord = parseChord(`${PC_NAMES[state.freeRootPc]}${state.freeQuality}`);
+              beatStory = `<strong style="color:var(--primary);">Emergent Shift!</strong> ${fg.actor} pulled the band's live tonal center to <strong>${PC_NAMES[state.freeRootPc]}</strong> (no fixed chart).`;
             }
             pushIU(fg.actor, fg.isHuman ? "HumanAudioIU" : "NoteHypothesisIU", "COMMIT", `${noteName(finalPitch)}${finalRepair ? " [FWD REPAIR]" : ""}`, fg.id, fg.isHuman ? "HUMAN" : (finalRepair ? "REPAIR" : "COMMIT"));
             if (finalRepair) {
@@ -1167,15 +1230,21 @@
         comping: 0.35 * sharedLoss + 0.15 * audLoss + 0.50 * (1 - compLiftAvg)
       };
 
-      document.getElementById("lbl-pos").textContent = `Bar ${bar + 1} · Beat ${beat + 1} · ${chord.name}`;
+      document.getElementById("lbl-pos").textContent = `Bar ${bar + 1} · Beat ${beat + 1}`;
+      document.getElementById("lbl-chord-friendly").textContent = state.isFree
+        ? `Emergent center: ${ROOT_SPOKEN[PC_NAMES[state.freeRootPc]] || PC_NAMES[state.freeRootPc]} (no fixed chart)`
+        : describeChord(chord);
+      document.getElementById("lbl-free-center").textContent = `Live Gravity: ${PC_NAMES[state.freeRootPc]}`;
       document.getElementById("lbl-floor").textContent = `Floor: ${floorOwnerLabel}`;
       document.getElementById("lbl-queued").textContent = "";
-      document.getElementById("sub-drums").textContent = roster.enableDrums ? `b${beat + 1} · ${chord.name}` : "Muted";
+      document.getElementById("sub-drums").textContent = roster.enableDrums ? `b${beat + 1} · ${state.isFree ? PC_NAMES[state.freeRootPc] : chord.name}` : "Muted";
       document.getElementById("sub-bass").textContent = roster.enableBass ? `${noteName(bassPitch)} · V:${state.stats.vetoes}` : "Off";
       document.getElementById("sub-solo").textContent = primaryNoteLabel;
       document.getElementById("sub-comp").textContent = roster.numComping ? (driftId ? "ADAPT!" : "In Pocket") : "Off";
       if (beatStory) setStory(beatStory);
-      else if (beat === 0) setStory(`Bar ${bar + 1} (<strong>${chord.name}</strong>): ${floorOwnerLabel} holds the floor; Bass anchors ${bassPitch ? noteName(bassPitch) : "off"}.`);
+      else if (beat === 0) setStory(state.isFree
+        ? `Bar ${bar + 1} (<strong>Free Improv</strong>): Band listening around <strong>${PC_NAMES[state.freeRootPc]}</strong>; ${floorOwnerLabel} leads.`
+        : `Bar ${bar + 1} (<strong>${describeChord(chord)}</strong>): ${floorOwnerLabel} leads; Bass anchors ${bassPitch ? noteName(bassPitch) : "off"}.`);
 
       state.tick++;
       renderAll();
@@ -1184,13 +1253,25 @@
     const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888";
     function renderLeadSheet() {
       const grid = document.getElementById("lead-sheet-grid");
+      const freeBar = document.getElementById("free-improv-bar");
+      grid.classList.toggle("hidden", state.isFree);
+      freeBar.classList.toggle("hidden", !state.isFree);
+      if (state.isFree) {
+        document.getElementById("lbl-free-center").textContent = `Live Gravity: ${PC_NAMES[state.freeRootPc]}`;
+        document.getElementById("lbl-chord-friendly").textContent = `Emergent center: ${ROOT_SPOKEN[PC_NAMES[state.freeRootPc]] || PC_NAMES[state.freeRootPc]} (no fixed chart)`;
+        return;
+      }
       const activeBar = Math.floor(Math.max(0, state.tick - 1) / 4) % state.chords.length;
       const activeBeat = Math.max(0, state.tick - 1) % 4;
       grid.innerHTML = state.chords.map((ch, idx) => {
         const isAct = state.tick > 0 && idx === activeBar;
         const dots = [0,1,2,3].map(b => `<span class="dot ${isAct && b === activeBeat ? 'on' : ''}"></span>`).join("");
-        return `<div class="bar-cell ${isAct ? 'active' : ''}"><div class="mono xs">${ch.name}</div><div class="dots">${dots}</div></div>`;
+        const tip = `Bar ${idx + 1}: ${describeChord(ch)}`;
+        return `<div class="bar-cell ${isAct ? 'active' : ''}" title="${tip}"><div class="mono xs">${ch.name}</div><div class="dots">${dots}</div></div>`;
       }).join("");
+      if (state.tick === 0) {
+        document.getElementById("lbl-chord-friendly").textContent = describeChord(state.chords[0]);
+      }
     }
     function renderPianoRoll() {
       const canvas = document.getElementById("piano-roll"), ctx = canvas.getContext("2d");
