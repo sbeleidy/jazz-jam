@@ -4,7 +4,9 @@ Modeling jazz ensemble improvisation on **ReTiCo Incremental Units (`ADD` / `REV
 
 ## Highlights
 
-- **Zero-Backend Interactive Studio (GitHub Pages ready):** [`site/index.html`](site/index.html) runs a live cyclic ReTiCo IU bus + Web Audio jazz synthesizer + scrolling piano roll + live Curveball / Hard-Veto perturbation controls + browser Standard MIDI export + Multi-Skill RL Benchmark dashboard directly in the browser.
+- **Zero-Backend Interactive Studio (GitHub Pages ready):** [`site/index.html`](site/index.html) runs a live cyclic ReTiCo IU bus + Web Audio jazz synthesizer + scrolling piano roll + browser Standard MIDI export + Multi-Skill RL Benchmark dashboard directly in the browser.
+- **Live Audio Stream Sit-In (`HumanAudioIU`):** Connect your **microphone/instrument** (`getUserMedia`) or **load any audio file** — client-side autocorrelation pitch + RMS detection streams live `HumanAudioIU` increments so the band can *Accompany*, *Trade Fours*, or *Harmonize* with your playing.
+- **Dynamic Ensemble Roster & Skillsets ([`src/jazz_retico/roster.py`](src/jazz_retico/roster.py)):** Toggle members and scale quantities live (`0–3` Soloists, `0–2` Comping, `0–1` Bass, `0–1` Drums, `0–3` Audience personas), swap per-agent skillsets, and drag **Bass $\beta_{\text{aud}}$** above `0` to empirically observe sycophancy breaching the hard-invariant firewall.
 - **ReTiCo-Compatible Python Simulator (`src/jazz_retico/`):** Uses upstream `retico_core.abstract` when installed, with a zero-dependency pure-Python fallback so tests, jams, MIDI/WAV rendering, and RL benchmarks run out of the box.
 - **Role-Differentiated Ensemble:**
   - **Drums** ([`skills/drums.md`](skills/drums.md), [`modules/drums.py`](src/jazz_retico/modules/drums.py)) — Shared pulse clock, room energy, "trading fours" floor-handoff cues.
