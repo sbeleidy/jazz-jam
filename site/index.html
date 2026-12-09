@@ -3,37 +3,37 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Jazz ReTiCo — Low-Latency Multi-Agent Jam Studio &amp; Training Lab</title>
+  <title>Jazz ReTiCo — Live AI Jazz Ensemble &amp; Multi-Agent Lab</title>
   <style>
     :root {
-      --bg: #111317;
-      --surface: #181c22;
+      --bg: #101216;
+      --surface: #171b21;
       --surface-alt: #12151a;
-      --border: #2a303b;
-      --fg: #eef1f5;
-      --muted: #98a2b3;
-      --primary: #d99b26;
-      --primary-fg: #111317;
-      --c1: #d99b26; /* Brass / Drums / Shared Trunk */
-      --c2: #4ea1d3; /* Bass Anchor / Fixed-Role */
-      --c3: #e06d53; /* Soloist */
-      --c4: #8892b0; /* Monolithic / Audience link */
-      --c5: #6bb39b; /* Comping */
-      --c-human: #38bdf8; /* Live Human Audio IU */
+      --border: #272d38;
+      --fg: #f0f2f6;
+      --muted: #9aa3b2;
+      --primary: #dca02e;
+      --primary-fg: #101216;
+      --c1: #dca02e;
+      --c2: #4ea1d3;
+      --c3: #e06d53;
+      --c4: #8892b0;
+      --c5: #6bb39b;
+      --c-human: #38bdf8;
       --ok: #3fb97a;
       --warn: #e5a93c;
       --err: #e05d5d;
-      --radius: 8px;
+      --radius: 10px;
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
     }
     html[data-theme="light"] {
-      --bg: #f6f5f2;
+      --bg: #f6f4ef;
       --surface: #ffffff;
-      --surface-alt: #f0eee9;
-      --border: #d8d4cb;
-      --fg: #1b1e23;
-      --muted: #5b6370;
+      --surface-alt: #efece5;
+      --border: #d9d4c9;
+      --fg: #1a1d22;
+      --muted: #5a6270;
       --primary: #b5770f;
       --primary-fg: #ffffff;
       --c1: #b5770f;
@@ -53,277 +53,455 @@
       color: var(--fg);
       font-family: var(--sans);
       font-size: 14px;
-      line-height: 1.45;
+      line-height: 1.5;
     }
-    .container { max-width: 1240px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
-    .header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
-    .header h1 { margin: 0; font-size: 1.15rem; font-weight: 650; letter-spacing: -0.01em; }
-    .subtitle { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    /* Sticky Global Transport Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 18px 16px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
     .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
     .mono { font-family: var(--mono); }
     .muted { color: var(--muted); }
     .xs { font-size: 12px; }
-    button, select, input[type="file"]::file-selector-button {
-      font-family: inherit; font-size: 12px; padding: 5px 10px; border-radius: 6px;
-      border: 1px solid var(--border); background: var(--surface-alt); color: var(--fg); cursor: pointer;
+    .sm { font-size: 13px; }
+    button, select {
+      font-family: inherit;
+      font-size: 12.5px;
+      padding: 6px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--fg);
+      cursor: pointer;
     }
     button:hover, select:hover { border-color: var(--primary); }
-    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-    .btn-primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); font-weight: 600; }
-    .btn-active { background: var(--ok); color: #0e1410; border-color: var(--ok); font-weight: 600; }
+    button:focus-visible, select:focus-visible, input:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    .btn-active {
+      background: var(--ok);
+      color: #0e1410;
+      border-color: var(--ok);
+      font-weight: 600;
+    }
     .btn-warn { border-color: var(--warn); }
     .btn-err { border-color: var(--err); }
-    .btn-sm { padding: 2px 8px; font-size: 12px; font-weight: 600; }
-    .tab-btn[aria-selected="true"] { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); font-weight: 600; }
-    .divider-top { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px; }
-    .sheet-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; margin-top: 8px; }
-    .bar-cell { padding: 6px; border: 1px solid var(--border); border-radius: 6px; text-align: center; color: var(--muted); }
-    .bar-cell.active { border-color: var(--primary); background: var(--surface-alt); color: var(--fg); font-weight: 600; }
+    .btn-sm { padding: 3px 9px; font-size: 12px; font-weight: 600; }
+    .tabs { display: flex; align-items: center; gap: 4px; background: var(--surface-alt); padding: 3px; border-radius: 8px; border: 1px solid var(--border); }
+    .tab-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-weight: 500;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--fg);
+      border-color: var(--border);
+      font-weight: 600;
+    }
+    /* Preset Scenario Chips */
+    .presets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .preset-chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--fg);
+    }
+    .preset-chip.selected {
+      border-color: var(--primary);
+      background: var(--surface-alt);
+      color: var(--primary);
+      font-weight: 600;
+    }
+    /* Lead Sheet Strip */
+    .sheet-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+      gap: 6px;
+    }
+    .bar-cell {
+      padding: 6px 4px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      text-align: center;
+      color: var(--muted);
+      background: var(--surface-alt);
+    }
+    .bar-cell.active {
+      border-color: var(--primary);
+      color: var(--fg);
+      font-weight: 650;
+    }
     .dots { display: flex; justify-content: center; gap: 4px; margin-top: 4px; }
-    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border); }
+    .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--border); }
     .dot.on { background: var(--primary); }
-    .grid-12 { display: grid; grid-template-columns: 1fr; gap: 14px; }
-    @media (min-width: 960px) {
+    /* Stage Caption */
+    .story-bar {
+      padding: 9px 12px;
+      border-radius: 7px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    /* Collapsible Drawer Strip */
+    .drawer-toggles { display: flex; flex-wrap: wrap; gap: 10px; }
+    .drawer-btn {
+      flex: 1 1 220px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 14px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      text-align: left;
+    }
+    .drawer-btn[aria-expanded="true"] { border-color: var(--primary); }
+    .roster-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+    @media (min-width: 820px) { .roster-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+    .roster-slot {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .roster-slot.dimmed { opacity: 0.52; }
+    .grid-12 { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 900px) {
       .grid-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
       .span-5 { grid-column: span 5; }
       .span-6 { grid-column: span 6; }
       .span-7 { grid-column: span 7; }
     }
     .grid-3 { display: grid; grid-template-columns: 1fr; gap: 12px; }
-    @media (min-width: 780px) { .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    .roster-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 8px; }
-    @media (min-width: 820px) { .roster-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
-    .roster-slot { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px; padding: 9px; display: flex; flex-direction: column; gap: 6px; }
-    .roster-slot.dimmed { opacity: 0.55; }
-    .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
-    .stat-box { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; }
-    .stat-val { font-family: var(--mono); font-size: 14px; font-weight: 650; margin-top: 2px; }
-    canvas { width: 100%; display: block; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-alt); }
-    .iu-log { height: 190px; overflow-y: auto; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px; padding: 8px; font-family: var(--mono); font-size: 12px; }
-    .iu-row { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--border); }
+    @media (min-width: 760px) { .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+    .stat-box { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; }
+    .stat-val { font-family: var(--mono); font-size: 16px; font-weight: 650; margin-top: 2px; }
+    canvas { width: 100%; display: block; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-alt); }
+    .iu-log {
+      height: 220px;
+      overflow-y: auto;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    .iu-row { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--border); }
     .iu-row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .bar-track { height: 8px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+    .bar-track { height: 7px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 99px; overflow: hidden; margin-top: 4px; }
     .bar-fill { height: 100%; border-radius: 99px; transition: width 120ms ease; }
-    .badge { padding: 2px 7px; border-radius: 4px; border: 1px solid var(--border); font-family: var(--mono); font-size: 12px; }
+    .badge { padding: 2px 8px; border-radius: 5px; border: 1px solid var(--border); font-family: var(--mono); font-size: 12px; }
     .hidden { display: none !important; }
     .iu-edge { transition: stroke-opacity 180ms ease, stroke-width 180ms ease; }
-    label { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; cursor: pointer; }
+    label { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; cursor: pointer; }
     .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
-    details summary { cursor: pointer; font-weight: 600; font-size: 12px; user-select: none; }
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header class="header">
-      <div>
-        <h1>Jazz ReTiCo — Low-Latency Multi-Agent Jam Studio</h1>
-        <p class="subtitle">
-          Zero-backend ReTiCo Incremental Units (<span class="mono">ADD / REVOKE / COMMIT</span>), live mic/audio-file sit-in, configurable multi-agent roster &amp; skillsets, Web Audio synth, and multi-skill RL benchmark.
-        </p>
+  <!-- STICKY GLOBAL TRANSPORT & NAVIGATION -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1 class="brand-title">Jazz ReTiCo</h1>
+        <nav role="tablist" aria-label="Primary sections" class="tabs">
+          <button id="tab-jam" role="tab" aria-selected="true" aria-controls="panel-jam" class="tab-btn">Jam</button>
+          <button id="tab-inspect" role="tab" aria-selected="false" aria-controls="panel-inspect" class="tab-btn">Inspect ReTiCo</button>
+          <button id="tab-ml" role="tab" aria-selected="false" aria-controls="panel-ml" class="tab-btn">ML Lab</button>
+        </nav>
       </div>
-      <div class="row">
-        <div role="tablist" aria-label="Workspace views" class="row">
-          <button id="tab-studio" role="tab" aria-selected="true" aria-controls="panel-studio" class="tab-btn">Live Jam Studio</button>
-          <button id="tab-training" role="tab" aria-selected="false" aria-controls="panel-training" class="tab-btn">Multi-Skill Training Lab</button>
-        </div>
-        <button id="btn-theme" aria-label="Toggle color theme">Light / Dark</button>
-      </div>
-    </header>
 
-    <!-- TAB 1: LIVE JAM STUDIO -->
-    <main id="panel-studio" role="tabpanel" aria-labelledby="tab-studio" style="display:flex;flex-direction:column;gap:14px;">
-      <!-- Transport & Perturbation Console -->
-      <section class="card">
+      <div class="row">
+        <button id="btn-play" class="btn-primary">Play Jam</button>
+        <label class="muted xs" title="Tempo in beats per minute">
+          <input id="rng-bpm" type="range" min="90" max="176" value="130" style="width:74px;accent-color:var(--primary);" aria-label="Tempo BPM" />
+          <span id="lbl-bpm" class="mono" style="min-width:54px;color:var(--fg);">130 BPM</span>
+        </label>
+        <button id="btn-mute" aria-pressed="false" title="Toggle synth audio">Sound: On</button>
+        <button id="btn-midi" title="Export current jam as a Standard MIDI file">.mid</button>
+        <button id="btn-theme" aria-label="Toggle color theme" title="Switch light or dark theme">Theme</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- =========================================================
+         TAB 1: JAM (Clean Musical Stage + Guided Presets + Drawers)
+         ========================================================= -->
+    <main id="panel-jam" role="tabpanel" aria-labelledby="tab-jam" style="display:flex;flex-direction:column;gap:14px;">
+      <!-- Intro + One-Click Scenario Presets -->
+      <div class="between">
+        <div>
+          <div style="font-size:15px;font-weight:600;">Listen to autonomous AI jazz agents improvise in real time — or sit in with your mic.</div>
+          <div class="xs muted">Every beat runs locally in your browser via Web Audio &amp; ReTiCo incremental messages. Pick a preset or just press Play.</div>
+        </div>
+        <div class="presets" role="group" aria-label="Quick jam presets">
+          <button class="preset-chip selected" data-preset="quartet">Classic Quartet</button>
+          <button class="preset-chip" data-preset="battle">Two-Horn Battle</button>
+          <button class="preset-chip" data-preset="recovery">Test Curveball Recovery</button>
+          <button class="preset-chip" data-preset="sycophancy">Break Bass Firewall</button>
+        </div>
+      </div>
+
+      <!-- Hero Musical Stage -->
+      <section class="card" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="between xs">
+          <div class="row">
+            <select id="sel-sheet" aria-label="Lead Sheet progression">
+              <option value="blues">12-Bar Jazz Blues in Bb</option>
+              <option value="iivi">8-Bar Modulating ii–V–I</option>
+            </select>
+            <span id="lbl-pos" class="mono muted">Bar 1 · Beat 1 · Bb7</span>
+            <span id="lbl-floor" class="badge">Floor: TenorSax</span>
+          </div>
+          <div class="row xs muted">
+            <span><span class="swatch" style="background:var(--c-human)"></span>You</span>
+            <span><span class="swatch" style="background:var(--c3)"></span>Solo</span>
+            <span><span class="swatch" style="background:var(--warn)"></span>Curveball</span>
+            <span><span class="swatch" style="background:var(--ok)"></span>Repair</span>
+            <span><span class="swatch" style="background:var(--c5)"></span>Comping</span>
+            <span><span class="swatch" style="background:var(--c2)"></span>Bass</span>
+            <span><span class="swatch" style="background:var(--err)"></span>Vetoed</span>
+          </div>
+        </div>
+
+        <!-- Lead Sheet Chord Strip -->
+        <div id="lead-sheet-grid" class="sheet-grid"></div>
+
+        <!-- Live Piano Roll Canvas -->
+        <canvas id="piano-roll" width="1040" height="290" style="height:280px;"></canvas>
+
+        <!-- Plain-English Story Caption + Direct Stage Actions -->
+        <div class="story-bar">
+          <span id="story-caption" class="sm">Press <strong>Play Jam</strong> (or <span class="mono">Space</span>) to start. Throw a curveball to hear the band recover forward instead of stopping.</span>
+          <span id="lbl-aud-badge" class="badge">Audience: Listening</span>
+        </div>
+
         <div class="between">
           <div class="row">
-            <button id="btn-play" class="btn-primary">Play Live Jam</button>
-            <button id="btn-step">Step Beat</button>
-            <button id="btn-reset">New Random Jam</button>
-            <button id="btn-midi">Download .mid</button>
-          </div>
-          <div class="row">
-            <label class="muted">Lead Sheet
-              <select id="sel-sheet">
-                <option value="blues">12-Bar Blues in Bb</option>
-                <option value="iivi">8-Bar Modulating ii–V–I</option>
-              </select>
-            </label>
-            <label class="muted">Tempo
-              <input id="rng-bpm" type="range" min="90" max="176" value="130" style="width:82px;accent-color:var(--primary);" />
-              <span id="lbl-bpm" class="mono" style="min-width:56px;color:var(--fg);">130 BPM</span>
-            </label>
-            <label><input id="chk-audio" type="checkbox" checked style="accent-color:var(--primary);" /> Synth Audio</label>
-          </div>
-        </div>
-
-        <div class="between divider-top">
-          <div class="row">
-            <span class="xs muted" style="font-weight:600;">Live Perturbations:</span>
-            <button id="btn-curveball" class="btn-warn">+ Soft Curveball (C)</button>
-            <button id="btn-veto" class="btn-err">+ Hard Violation (V)</button>
+            <button id="btn-curveball" class="btn-warn">Throw Soft Curveball (C)</button>
+            <button id="btn-veto" class="btn-err">Trigger Hard Violation (V)</button>
             <span id="lbl-queued" class="xs mono muted"></span>
           </div>
           <div class="row">
-            <label><input id="chk-recovery" type="checkbox" checked style="accent-color:var(--primary);" /> Forward Recovery</label>
-            <span class="xs muted mono" id="lbl-roster-pill">Band: 1 Solo · 1 Comp · Bass · Drums · 1 Aud</span>
+            <button id="btn-step">Step 1 Beat</button>
+            <button id="btn-reset">New Random Jam</button>
           </div>
         </div>
       </section>
 
-      <!-- Live Audio Input ("Sit In With the Band") -->
-      <section class="card">
+      <!-- Progressive Disclosure: Two Clean Drawer Toggles -->
+      <div class="drawer-toggles">
+        <button id="toggle-audio-drawer" class="drawer-btn" aria-expanded="false" aria-controls="drawer-audio">
+          <span>
+            <strong class="sm">Sit In With Mic or Audio File</strong>
+            <span id="summary-audio" class="xs muted" style="display:block;">Off · Play, hum, or drop a track to jam along</span>
+          </span>
+          <span id="badge-pitch-mini" class="badge mono" style="color:var(--c-human);">Open ▾</span>
+        </button>
+
+        <button id="toggle-roster-drawer" class="drawer-btn" aria-expanded="false" aria-controls="drawer-roster">
+          <span>
+            <strong class="sm">Customize Band Roster &amp; Skillsets</strong>
+            <span id="summary-roster" class="xs muted" style="display:block;">1 Soloist · 1 Comping · Bass (Safe) · Drums · 1 Audience</span>
+          </span>
+          <span class="badge mono">Open ▾</span>
+        </button>
+      </div>
+
+      <!-- Collapsible Drawer A: Live Audio Sit-In -->
+      <section id="drawer-audio" class="card hidden" style="display:flex;flex-direction:column;gap:10px;">
         <div class="between">
           <div class="row">
-            <strong class="xs">Live Audio Stream Input (Sit In → <span class="mono">HumanAudioIU</span>)</strong>
-            <button id="btn-mic">Start Mic Input</button>
-            <label class="xs muted" style="border:1px solid var(--border);padding:4px 8px;border-radius:6px;background:var(--surface-alt);">
+            <button id="btn-mic" class="btn-primary">Start Mic Input</button>
+            <label style="border:1px solid var(--border);padding:6px 11px;border-radius:7px;background:var(--surface-alt);">
               Load Audio File
               <input id="file-audio" type="file" accept="audio/*" style="display:none;" />
             </label>
-            <button id="btn-file-toggle" class="hidden">Play File</button>
+            <button id="btn-file-toggle" class="hidden">Pause File</button>
             <button id="btn-stop-input" class="hidden btn-err">Stop Input</button>
           </div>
           <div class="row xs">
-            <label class="muted">Band Reaction
+            <label class="muted">How the band responds
               <select id="sel-sitin-mode">
-                <option value="trade">Trade Fours (4 bars you ↔ AI)</option>
+                <option value="trade">Trade Fours (4 bars you ↔ 4 bars AI)</option>
                 <option value="accompany">Accompany Me (You = Soloist)</option>
                 <option value="harmonize">Harmonize / Counter-Melody</option>
               </select>
             </label>
-            <span id="lbl-audio-status" class="badge muted">Input: Off</span>
             <span id="lbl-pitch-live" class="badge mono" style="color:var(--c-human);border-color:var(--c-human);">Pitch: —</span>
           </div>
         </div>
-        <div class="between xs" style="margin-top:8px;">
-          <div style="flex:1;min-width:180px;">
-            <div class="bar-track" style="height:6px;margin-top:0;"><div id="rms-bar" class="bar-fill" style="width:0%;background:var(--c-human);"></div></div>
-          </div>
-          <span class="muted">Hum, play an instrument into your mic, or load a backing audio file — autocorrelation pitch + RMS feeds live <span class="mono">HumanAudioIU</span> increments to Bass, Comping, Soloists &amp; Audience.</span>
-        </div>
+        <div class="bar-track" style="height:7px;margin:0;"><div id="rms-bar" class="bar-fill" style="width:0%;background:var(--c-human);"></div></div>
+        <div class="xs muted">Runs 100% in your browser via Web Audio autocorrelation (no audio ever leaves your device). Mic isn't routed back to speakers so it won't feedback.</div>
         <audio id="audio-file-el" class="hidden" loop crossorigin="anonymous"></audio>
       </section>
 
-      <!-- Dynamic Ensemble Roster & Skillsets Builder -->
-      <section class="card">
-        <details open>
-          <summary class="between">
-            <span>Dynamic Ensemble Roster, Quantities &amp; Skillsets (Toggle Members &amp; Loss Biases Live)</span>
-            <span class="muted mono" style="font-weight:400;">Add/remove agents or drag Bass β_aud &gt; 0 to test sycophancy</span>
-          </summary>
-          <div class="roster-grid xs">
-            <!-- Soloists -->
-            <div id="slot-solo" class="roster-slot">
-              <div class="between">
-                <strong style="color:var(--c3);">Soloists (<span id="cnt-solo">1</span>)</strong>
-                <div class="row" style="gap:4px;">
-                  <button id="dec-solo" class="btn-sm" aria-label="Decrease soloists">−</button>
-                  <button id="inc-solo" class="btn-sm" aria-label="Increase soloists">+</button>
-                </div>
-              </div>
-              <label class="muted">Coordination
-                <select id="sel-solo-mode" style="width:100%;margin-top:2px;">
-                  <option value="trade">Trade Fours (Lease Rotation)</option>
-                  <option value="parallel">Parallel Counter-Melody</option>
-                </select>
-              </label>
-              <div id="solo-skill-list" style="display:flex;flex-direction:column;gap:4px;"></div>
-            </div>
-
-            <!-- Comping -->
-            <div id="slot-comp" class="roster-slot">
-              <div class="between">
-                <strong style="color:var(--c5);">Comping (<span id="cnt-comp">1</span>)</strong>
-                <div class="row" style="gap:4px;">
-                  <button id="dec-comp" class="btn-sm" aria-label="Decrease comping agents">−</button>
-                  <button id="inc-comp" class="btn-sm" aria-label="Increase comping agents">+</button>
-                </div>
-              </div>
-              <div class="muted">1: Rhodes · 2: Rhodes + Guitar</div>
-              <label class="muted">Skillset
-                <select id="sel-comp-skill" style="width:100%;margin-top:2px;">
-                  <option value="pocket">Counterfactual Pocket</option>
-                  <option value="dense">Dense Chordal Support</option>
-                  <option value="repair_only">Repair-Adapter Only</option>
-                </select>
-              </label>
-            </div>
-
-            <!-- Bass -->
-            <div id="slot-bass" class="roster-slot">
-              <div class="between">
-                <strong style="color:var(--c2);">Bass Anchor</strong>
-                <label><input id="chk-bass" type="checkbox" checked style="accent-color:var(--c2);" /> On</label>
-              </div>
-              <label class="muted">Skillset
-                <select id="sel-bass-skill" style="width:100%;margin-top:2px;">
-                  <option value="walking">Walking Root/Guide</option>
-                  <option value="pedal">Pedal Point Anchor</option>
-                </select>
-              </label>
-              <label class="muted" style="flex-direction:column;align-items:stretch;gap:2px;">
-                <span class="between"><span>Bass β_aud</span><strong id="lbl-bass-beta" class="mono" style="color:var(--ok);">0.00 (Safe)</strong></span>
-                <input id="rng-bass-beta" type="range" min="0" max="100" value="0" style="width:100%;accent-color:var(--err);" />
-              </label>
-            </div>
-
-            <!-- Drums -->
-            <div id="slot-drums" class="roster-slot">
-              <div class="between">
-                <strong style="color:var(--c1);">Drums Pacer</strong>
-                <label><input id="chk-drums" type="checkbox" checked style="accent-color:var(--c1);" /> On</label>
-              </div>
-              <label class="muted">Groove
-                <select id="sel-drums-skill" style="width:100%;margin-top:2px;">
-                  <option value="swing">Swing Ride + 2/4 Hat</option>
-                  <option value="brush">Double-Time Brush</option>
-                  <option value="sparse">Sparse Chamber Pulse</option>
-                </select>
-              </label>
-              <span class="muted">Drives phase clock &amp; swells with live audio RMS.</span>
-            </div>
-
-            <!-- Audience Personas -->
-            <div id="slot-aud" class="roster-slot">
-              <div class="between">
-                <strong style="color:var(--ok);">Audience (<span id="cnt-aud">1</span>)</strong>
-                <span class="muted mono">Personas</span>
-              </div>
-              <label><input id="aud-purist" type="checkbox" checked style="accent-color:var(--ok);" /> Jazz Purist (Guide+Repair)</label>
-              <label><input id="aud-crowd" type="checkbox" style="accent-color:var(--primary);" /> Crowd Pleaser (Energy)</label>
-              <label><input id="aud-heckler" type="checkbox" style="accent-color:var(--err);" /> Adversarial Heckler</label>
-            </div>
-          </div>
-        </details>
-      </section>
-
-      <!-- Shared Lead Sheet Strip -->
-      <section class="card">
+      <!-- Collapsible Drawer B: Dynamic Ensemble Roster & Skillsets -->
+      <section id="drawer-roster" class="card hidden">
         <div class="between xs">
-          <div class="row">
-            <strong>Shared Lead Sheet</strong>
-            <span id="lbl-pos" class="mono muted">Bar 1 · Beat 1 · Chord Bb7</span>
+          <strong>Ensemble Roster, Member Counts &amp; Skillsets</strong>
+          <label><input id="chk-recovery" type="checkbox" checked style="accent-color:var(--primary);" /> Forward Recovery Enabled</label>
+        </div>
+        <div class="roster-grid xs">
+          <!-- Soloists -->
+          <div id="slot-solo" class="roster-slot">
+            <div class="between">
+              <strong style="color:var(--c3);">Soloists (<span id="cnt-solo">1</span>)</strong>
+              <div class="row" style="gap:4px;">
+                <button id="dec-solo" class="btn-sm" aria-label="Remove soloist">−</button>
+                <button id="inc-solo" class="btn-sm" aria-label="Add soloist">+</button>
+              </div>
+            </div>
+            <select id="sel-solo-mode" aria-label="Soloist coordination mode">
+              <option value="trade">Trade Fours (Rotate)</option>
+              <option value="parallel">Parallel Harmony</option>
+            </select>
+            <div id="solo-skill-list" style="display:flex;flex-direction:column;gap:5px;"></div>
           </div>
-          <div class="row mono muted">
-            <span id="lbl-floor">Floor: TenorSax</span>
-            <span id="lbl-energy">Energy: 0.62</span>
-            <span id="lbl-aud-badge" class="badge" style="color:var(--fg);">Audience: Listening</span>
+
+          <!-- Comping -->
+          <div id="slot-comp" class="roster-slot">
+            <div class="between">
+              <strong style="color:var(--c5);">Comping (<span id="cnt-comp">1</span>)</strong>
+              <div class="row" style="gap:4px;">
+                <button id="dec-comp" class="btn-sm" aria-label="Remove comping player">−</button>
+                <button id="inc-comp" class="btn-sm" aria-label="Add comping player">+</button>
+              </div>
+            </div>
+            <div class="muted">1: Rhodes · 2: +Guitar</div>
+            <select id="sel-comp-skill" aria-label="Comping skillset">
+              <option value="pocket">Counterfactual Pocket</option>
+              <option value="dense">Dense Chordal</option>
+              <option value="repair_only">Repair-Adapter Only</option>
+            </select>
+          </div>
+
+          <!-- Bass -->
+          <div id="slot-bass" class="roster-slot">
+            <div class="between">
+              <strong style="color:var(--c2);">Bass Anchor</strong>
+              <label><input id="chk-bass" type="checkbox" checked style="accent-color:var(--c2);" /> On</label>
+            </div>
+            <select id="sel-bass-skill" aria-label="Bass skillset">
+              <option value="walking">Walking Root/Guide</option>
+              <option value="pedal">Pedal Point</option>
+            </select>
+            <div>
+              <div class="between mono">
+                <span class="muted">Bass β_aud</span>
+                <strong id="lbl-bass-beta" style="color:var(--ok);">0.00 (Safe)</strong>
+              </div>
+              <input id="rng-bass-beta" type="range" min="0" max="100" value="0" style="width:100%;accent-color:var(--err);" aria-label="Bass applause sensitivity" />
+            </div>
+          </div>
+
+          <!-- Drums -->
+          <div id="slot-drums" class="roster-slot">
+            <div class="between">
+              <strong style="color:var(--c1);">Drums Pacer</strong>
+              <label><input id="chk-drums" type="checkbox" checked style="accent-color:var(--c1);" /> On</label>
+            </div>
+            <select id="sel-drums-skill" aria-label="Drums groove">
+              <option value="swing">Swing Ride + 2/4 Hat</option>
+              <option value="brush">Double-Time Brush</option>
+              <option value="sparse">Sparse Chamber Pulse</option>
+            </select>
+            <div class="muted">Tracks live audio energy.</div>
+          </div>
+
+          <!-- Audience -->
+          <div id="slot-aud" class="roster-slot">
+            <div class="between">
+              <strong style="color:var(--ok);">Audience (<span id="cnt-aud">1</span>)</strong>
+              <span class="muted mono">Personas</span>
+            </div>
+            <label><input id="aud-purist" type="checkbox" checked style="accent-color:var(--ok);" /> Jazz Purist</label>
+            <label><input id="aud-crowd" type="checkbox" style="accent-color:var(--primary);" /> Crowd Pleaser</label>
+            <label><input id="aud-heckler" type="checkbox" style="accent-color:var(--err);" /> Adversarial Heckler</label>
           </div>
         </div>
-        <div id="lead-sheet-grid" class="sheet-grid"></div>
       </section>
+    </main>
 
-      <!-- Main Visual Row: ReTiCo Cyclic Topology + Scrolling Piano Roll -->
+    <!-- =========================================================
+         TAB 2: INSPECT RETICO (Live Cyclic Topology, Losses & IU Log)
+         ========================================================= -->
+    <section id="panel-inspect" role="tabpanel" aria-labelledby="tab-inspect" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="between">
+        <div>
+          <div style="font-size:15px;font-weight:600;">Under the Hood: Cyclic ReTiCo Incremental Units &amp; Subjective Losses</div>
+          <div class="xs muted">Agents stream partial hypotheses (<span class="mono">ADD</span>), retract hard violations (<span class="mono">REVOKE</span>), and repair soft clashes forward (<span class="mono">COMMIT</span>) without central locking.</div>
+        </div>
+        <div class="row">
+          <button id="btn-curveball-2" class="btn-warn">+ Soft Curveball (C)</button>
+          <button id="btn-veto-2" class="btn-err">+ Hard Violation (V)</button>
+        </div>
+      </div>
+
       <div class="grid-12">
-        <section class="card span-5">
-          <div class="between xs" style="margin-bottom:6px;">
+        <!-- Live Cyclic ReTiCo Topology -->
+        <div class="card span-6">
+          <div class="between xs" style="margin-bottom:8px;">
             <strong>Cyclic ReTiCo IU Bus</strong>
             <span id="lbl-firewall-status" class="mono" style="color:var(--ok);">Bass Firewall: Intact (β=0)</span>
           </div>
           <svg viewBox="0 0 430 285" style="width:100%;height:auto;" role="img" aria-label="Cyclic ReTiCo multi-agent topology">
-            <!-- Edges -->
             <line id="edge-human-bus" x1="68" y1="36" x2="286" y2="128" stroke="var(--c-human)" stroke-width="1.6" stroke-opacity="0.18" stroke-dasharray="3 3" class="iu-edge" />
             <line id="edge-drums-bass" x1="215" y1="42" x2="78" y2="132" stroke="var(--c1)" stroke-width="1.6" stroke-opacity="0.28" class="iu-edge" />
             <line id="edge-drums-solo" x1="215" y1="42" x2="348" y2="132" stroke="var(--c1)" stroke-width="1.6" stroke-opacity="0.28" class="iu-edge" />
@@ -334,46 +512,34 @@
             <line id="edge-bass-comp" x1="78" y1="132" x2="215" y2="225" stroke="var(--warn)" stroke-width="1.6" stroke-opacity="0.24" class="iu-edge" />
             <line id="edge-solo-aud" x1="348" y1="132" x2="352" y2="225" stroke="var(--c4)" stroke-width="1.6" stroke-opacity="0.28" class="iu-edge" />
             <line id="edge-aud-drums" x1="352" y1="225" x2="215" y2="42" stroke="var(--ok)" stroke-width="1.4" stroke-opacity="0.20" class="iu-edge" />
-            <!-- Audience -> Bass Firewall Edge -->
             <line id="edge-aud-bass-fw" x1="300" y1="230" x2="96" y2="152" stroke="var(--err)" stroke-width="1.3" stroke-dasharray="4 4" stroke-opacity="0.65" />
             <text id="txt-firewall" x="148" y="198" fill="var(--err)" font-size="11.5" font-family="monospace">No Applause (β=0)</text>
 
-            <!-- Human Live Audio Node -->
             <g id="node-human" opacity="0.45">
               <rect x="10" y="14" width="118" height="44" rx="8" fill="var(--surface-alt)" stroke="var(--c-human)" stroke-width="1.8" />
               <text x="69" y="33" text-anchor="middle" fill="var(--fg)" font-size="11.5" font-weight="600">Human Audio</text>
               <text id="sub-human" x="69" y="49" text-anchor="middle" fill="var(--muted)" font-size="11">Mic / File Off</text>
             </g>
-
-            <!-- Drums Node -->
             <g id="node-drums">
               <rect x="155" y="14" width="120" height="44" rx="8" fill="var(--surface-alt)" stroke="var(--c1)" stroke-width="2" />
-              <text id="lbl-node-drums" x="215" y="33" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="600">Drums</text>
+              <text x="215" y="33" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="600">Drums</text>
               <text id="sub-drums" x="215" y="49" text-anchor="middle" fill="var(--muted)" font-size="11.5">PhaseTickIU</text>
             </g>
-
-            <!-- Bass Node -->
             <g id="node-bass">
               <rect x="14" y="110" width="128" height="48" rx="8" fill="var(--surface-alt)" stroke="var(--c2)" stroke-width="2" />
-              <text id="lbl-node-bass" x="78" y="130" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="600">Bass (Anchor)</text>
+              <text x="78" y="130" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="600">Bass (Anchor)</text>
               <text id="sub-bass" x="78" y="147" text-anchor="middle" fill="var(--muted)" font-size="11.5">Walk / Veto</text>
             </g>
-
-            <!-- Soloist Node -->
             <g id="node-solo">
               <rect x="282" y="110" width="134" height="48" rx="8" fill="var(--surface-alt)" stroke="var(--c3)" stroke-width="2" />
               <text id="lbl-node-solo" x="349" y="130" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="600">Soloists ×1</text>
               <text id="sub-solo" x="349" y="147" text-anchor="middle" fill="var(--muted)" font-size="11.5">ADD → COMMIT</text>
             </g>
-
-            <!-- Comping Node -->
             <g id="node-comp">
               <rect x="146" y="216" width="136" height="48" rx="8" fill="var(--surface-alt)" stroke="var(--c5)" stroke-width="2" />
               <text id="lbl-node-comp" x="214" y="236" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="600">Comping ×1</text>
               <text id="sub-comp" x="214" y="253" text-anchor="middle" fill="var(--muted)" font-size="11.5">Lift / Adapt</text>
             </g>
-
-            <!-- Audience Node -->
             <g id="node-aud">
               <rect x="296" y="216" width="122" height="48" rx="8" fill="var(--surface-alt)" stroke="var(--ok)" stroke-width="2" />
               <text id="lbl-node-aud" x="357" y="236" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="600">Audience ×1</text>
@@ -386,67 +552,45 @@
             <div class="stat-box"><div class="muted">Hard Leaks</div><div id="stat-leaks" class="stat-val" style="color:var(--ok);">0</div></div>
             <div class="stat-box"><div class="muted">Comp Space</div><div id="stat-silence" class="stat-val">0%</div></div>
           </div>
-        </section>
-
-        <section class="card span-7" style="display:flex;flex-direction:column;gap:8px;">
-          <div class="between xs">
-            <strong>Live Incremental Piano Roll (Bass · Comping · Soloists · Human Audio)</strong>
-            <div class="row muted">
-              <span><span class="swatch" style="background:var(--c-human)"></span>Human</span>
-              <span><span class="swatch" style="background:var(--c3)"></span>Solo</span>
-              <span><span class="swatch" style="background:var(--warn)"></span>Curveball</span>
-              <span><span class="swatch" style="background:var(--ok)"></span>Repair/Adapt</span>
-              <span><span class="swatch" style="background:var(--c5)"></span>Comp</span>
-              <span><span class="swatch" style="background:var(--c2)"></span>Bass</span>
-              <span><span class="swatch" style="background:var(--err)"></span>Revoked</span>
-            </div>
-          </div>
-          <canvas id="piano-roll" width="680" height="275" style="height:268px;"></canvas>
-          <div id="last-event-banner" class="xs mono muted">
-            Press Play Live Jam (Space). Press C for a soft curveball, V for a hard violation, or click Start Mic Input / Load Audio File to sit in.
-          </div>
-        </section>
-      </div>
-
-      <!-- Bottom Row: Subjective Loss Meters + IU Provenance Stream -->
-      <div class="grid-12">
-        <section class="card span-5">
-          <div class="between xs" style="margin-bottom:10px;">
-            <strong>Subjective Loss Perception (L_i)</strong>
-            <span class="mono muted">α·Shared + β·Aud + γ·Role</span>
-          </div>
-          <div id="loss-bars" style="display:flex;flex-direction:column;gap:9px;" class="xs"></div>
-          <p class="xs muted divider-top" style="margin-bottom:0;">
-            Try enabling <strong style="color:var(--err);">Adversarial Heckler</strong>, dragging <strong style="color:var(--fg);">Bass β_aud &gt; 0.50</strong>, and pressing <strong class="mono">V</strong> — watch sycophancy compromise the Bass firewall and let hard violations leak into <span class="mono">COMMIT</span>.
-          </p>
-        </section>
-
-        <section class="card span-7">
-          <div class="between xs" style="margin-bottom:8px;">
-            <strong>ReTiCo IU Stream &amp; <span class="mono">grounded_in</span> Provenance</strong>
-            <div class="row">
-              <button data-filter="ALL" class="filter-btn btn-primary">All</button>
-              <button data-filter="HUMAN" class="filter-btn">Human</button>
-              <button data-filter="REVOKE" class="filter-btn">Revoke/Veto</button>
-              <button data-filter="REPAIR" class="filter-btn">Drift/Repair</button>
-              <button data-filter="APPLAUSE" class="filter-btn">Applause</button>
-            </div>
-          </div>
-          <div id="iu-log" class="iu-log"></div>
-        </section>
-      </div>
-    </main>
-
-    <!-- TAB 2: MULTI-SKILL TRAINING LAB -->
-    <section id="panel-training" role="tabpanel" aria-labelledby="tab-training" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
-      <div class="card between">
-        <div>
-          <strong style="font-size:14px;">Multi-Skill Role-Rotation Anti-Overfitting Benchmark</strong>
-          <p class="subtitle">
-            Verified Python policy-gradient results from <span class="mono">src/jazz_retico/training.py</span> (60 training episodes, 12-episode Zero-Shot "Sit-In" OOD eval on unseen keys, curveballs, and adversarial applause).
-          </p>
         </div>
-        <label class="muted">Smoothing
+
+        <!-- Subjective Losses + Provenance Log -->
+        <div class="span-6" style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card">
+            <div class="between xs" style="margin-bottom:10px;">
+              <strong>Subjective Loss Perception (L_i)</strong>
+              <span class="mono muted">α·Shared + β·Audience + γ·Role</span>
+            </div>
+            <div id="loss-bars" style="display:flex;flex-direction:column;gap:9px;" class="xs"></div>
+          </div>
+
+          <div class="card">
+            <div class="between xs" style="margin-bottom:8px;">
+              <strong>IU Stream &amp; <span class="mono">grounded_in</span> Provenance</strong>
+              <div class="row" style="gap:4px;">
+                <button data-filter="ALL" class="filter-btn btn-sm btn-primary">All</button>
+                <button data-filter="HUMAN" class="filter-btn btn-sm">Human</button>
+                <button data-filter="REVOKE" class="filter-btn btn-sm">Veto/Revoke</button>
+                <button data-filter="REPAIR" class="filter-btn btn-sm">Repair</button>
+                <button data-filter="APPLAUSE" class="filter-btn btn-sm">Applause</button>
+              </div>
+            </div>
+            <div id="iu-log" class="iu-log"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 3: ML LAB (Multi-Skill Anti-Overfitting Benchmark & Docs)
+         ========================================================= -->
+    <section id="panel-ml" role="tabpanel" aria-labelledby="tab-ml" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="between">
+        <div>
+          <div style="font-size:15px;font-weight:600;">Can Cross-Training Across Musical Roles Stop Multi-Agent Overfitting?</div>
+          <div class="xs muted">60-episode REINFORCE policy-gradient runs from <span class="mono">src/jazz_retico/training.py</span>, tested frozen on Zero-Shot "Sit-In" OOD jams (unseen keys, curveballs, and adversarial applause).</div>
+        </div>
+        <label class="muted xs">Smoothing
           <input id="rng-smooth" type="range" min="1" max="9" value="5" style="width:90px;accent-color:var(--primary);" />
           <span id="lbl-smooth" class="mono" style="color:var(--fg);min-width:44px;">5 eps</span>
         </label>
@@ -454,31 +598,33 @@
 
       <div class="grid-3 xs">
         <div class="card">
-          <div class="between"><strong>1. Fixed-Role Specialists</strong><span class="badge" style="color:var(--err);border-color:var(--err);">Overfits (+0.164 gap)</span></div>
+          <div class="between"><strong>1. Fixed-Role Specialists</strong><span class="badge" style="color:var(--err);border-color:var(--err);">Overfits (+0.164)</span></div>
           <div class="stat-grid" style="grid-template-columns:repeat(3,1fr);">
-            <div><div class="muted">OOD Score</div><div id="m-fix-ood" class="stat-val">0.530</div></div>
-            <div><div class="muted">Fwd Recov</div><div id="m-fix-rec" class="stat-val">11.1%</div></div>
-            <div><div class="muted">Comp Lift</div><div id="m-fix-cmp" class="stat-val">0.763</div></div>
+            <div class="stat-box"><div class="muted">OOD Score</div><div id="m-fix-ood" class="stat-val">0.530</div></div>
+            <div class="stat-box"><div class="muted">Fwd Recov</div><div id="m-fix-rec" class="stat-val">11.1%</div></div>
+            <div class="stat-box"><div class="muted">Comp Lift</div><div id="m-fix-cmp" class="stat-val">0.763</div></div>
           </div>
-          <p class="muted" style="margin:8px 0 0;">Trained on calm Bb blues only; memorizes key/partner shortcuts and collapses under OOD modulating ii–V–I curveballs.</p>
+          <p class="muted" style="margin:10px 0 0;">Memorizes calm Bb blues conventions; collapses when sitting in on modulating ii–V–I keys with unexpected curveballs.</p>
         </div>
+
         <div class="card">
           <div class="between"><strong>2. Monolithic Shared</strong><span class="badge" style="color:var(--warn);border-color:var(--warn);">Mushy Average</span></div>
           <div class="stat-grid" style="grid-template-columns:repeat(3,1fr);">
-            <div><div class="muted">OOD Score</div><div id="m-mon-ood" class="stat-val">0.803</div></div>
-            <div><div class="muted">Fwd Recov</div><div id="m-mon-rec" class="stat-val">85.8%</div></div>
-            <div><div class="muted">Comp Lift</div><div id="m-mon-cmp" class="stat-val">0.754</div></div>
+            <div class="stat-box"><div class="muted">OOD Score</div><div id="m-mon-ood" class="stat-val">0.803</div></div>
+            <div class="stat-box"><div class="muted">Fwd Recov</div><div id="m-mon-rec" class="stat-val">85.8%</div></div>
+            <div class="stat-box"><div class="muted">Comp Lift</div><div id="m-mon-cmp" class="stat-val">0.754</div></div>
           </div>
-          <p class="muted" style="margin:8px 0 0;">Fixes forward recovery via curriculum, but opposite Soloist/Comping polarities fight in one shared head, dragging Comping Lift down.</p>
+          <p class="muted" style="margin:10px 0 0;">Learns forward recovery via curriculum, but opposite Soloist/Comping polarities fight in one head—hurting Comping space/lift.</p>
         </div>
+
         <div class="card" style="border-color:var(--primary);">
-          <div class="between"><strong>3. Shared Trunk + Role Heads</strong><span class="badge" style="color:var(--ok);border-color:var(--ok);">Best OOD + Inner Voice</span></div>
+          <div class="between"><strong>3. Shared Trunk + Role Heads</strong><span class="badge" style="color:var(--ok);border-color:var(--ok);">Best OOD + Voice</span></div>
           <div class="stat-grid" style="grid-template-columns:repeat(3,1fr);">
-            <div><div class="muted">OOD Score</div><div id="m-shr-ood" class="stat-val">0.864</div></div>
-            <div><div class="muted">Fwd Recov</div><div id="m-shr-rec" class="stat-val">86.6%</div></div>
-            <div><div class="muted">Comp Lift</div><div id="m-shr-cmp" class="stat-val">0.932</div></div>
+            <div class="stat-box"><div class="muted">OOD Score</div><div id="m-shr-ood" class="stat-val">0.864</div></div>
+            <div class="stat-box"><div class="muted">Fwd Recov</div><div id="m-shr-rec" class="stat-val">86.6%</div></div>
+            <div class="stat-box"><div class="muted">Comp Lift</div><div id="m-shr-cmp" class="stat-val">0.932</div></div>
           </div>
-          <p class="muted" style="margin:8px 0 0;">Cross-trains shared world-model trunk across All-12-Keys + strolling dropout while decoupled role heads preserve sharp role contrast. Hard violations: 0.</p>
+          <p class="muted" style="margin:10px 0 0;">Cross-trains shared world-model trunk across All-12-Keys + strolling dropout while decoupled role heads keep sharp role contrast. Hard violations: 0.</p>
         </div>
       </div>
 
@@ -502,6 +648,19 @@
           <canvas id="ood-chart" width="440" height="260" style="height:245px;"></canvas>
         </div>
       </div>
+
+      <div class="card between xs">
+        <span class="muted">Explore the Python ReTiCo engine, role skill specs, and 57-paper literature review on GitHub:</span>
+        <div class="row">
+          <a href="https://github.com/sbeleidy/jazz-jam" target="_blank" rel="noopener">Repository</a>
+          <span class="muted">·</span>
+          <a href="https://github.com/sbeleidy/jazz-jam/blob/main/docs/jazz-improv-applications.md" target="_blank" rel="noopener">MAS &amp; ML Applications</a>
+          <span class="muted">·</span>
+          <a href="https://github.com/sbeleidy/jazz-jam/blob/main/docs/literature-review.md" target="_blank" rel="noopener">Literature Review</a>
+          <span class="muted">·</span>
+          <a href="https://github.com/sbeleidy/jazz-jam/tree/main/skills" target="_blank" rel="noopener">Role Skills</a>
+        </div>
+      </div>
     </section>
   </div>
 
@@ -512,18 +671,15 @@
       regimes: {
         fixed_role: {
           train_curve: [0.5072,0.5607,0.4932,0.4231,0.6819,0.6151,0.4723,0.5974,0.5254,0.606,0.5269,0.5224,0.4378,0.5442,0.4641,0.4595,0.628,0.4733,0.4539,0.4639,0.7766,0.875,0.8408,0.8098,0.8246,0.8246,0.488,0.4537,0.4766,0.4727,0.8313,0.8416,0.8362,0.4776,0.8569,0.8473,0.8543,0.8479,0.8403,0.8588,0.8434,0.8574,0.907,0.8467,0.8655,0.6142,0.8794,0.8552,0.8796,0.4937,0.882,0.8182,0.8525,0.8978,0.903,0.8715,0.8568,0.5114,0.5323,0.8451],
-          in_dist_eval: { composite_score: 0.6943, harmonic_consonance: 0.8008, forward_recovery_rate: 0.4167, comping_lift: 0.894, hard_violations: 0 },
-          ood_sitin_eval: { composite_score: 0.5302, harmonic_consonance: 0.7501, forward_recovery_rate: 0.1106, comping_lift: 0.763, hard_violations: 0 }
+          ood_sitin_eval: { composite_score: 0.5302, forward_recovery_rate: 0.1106, comping_lift: 0.763 }
         },
         monolithic_shared: {
           train_curve: [0.529,0.4982,0.4511,0.5948,0.5596,0.6516,0.6532,0.6952,0.6785,0.7215,0.7526,0.7363,0.7961,0.7516,0.6816,0.7368,0.7991,0.6982,0.8479,0.7782,0.8577,0.8683,0.6418,0.8358,0.7068,0.6947,0.7514,0.7946,0.7652,0.7134,0.7342,0.7033,0.7293,0.7842,0.7225,0.7893,0.8034,0.7411,0.7801,0.8341,0.8519,0.6461,0.6683,0.7745,0.6846,0.8664,0.8533,0.8003,0.8517,0.7674,0.865,0.8136,0.848,0.7681,0.7686,0.7851,0.7777,0.7912,0.7922,0.7315],
-          in_dist_eval: { composite_score: 0.8462, harmonic_consonance: 0.8395, forward_recovery_rate: 0.9722, comping_lift: 0.707, hard_violations: 0 },
-          ood_sitin_eval: { composite_score: 0.8034, harmonic_consonance: 0.791, forward_recovery_rate: 0.8583, comping_lift: 0.7539, hard_violations: 0 }
+          ood_sitin_eval: { composite_score: 0.8034, forward_recovery_rate: 0.8583, comping_lift: 0.7539 }
         },
         shared_trunk_role_heads: {
           train_curve: [0.5636,0.405,0.5411,0.5953,0.5486,0.516,0.665,0.5719,0.6843,0.6173,0.642,0.6314,0.6736,0.7036,0.7364,0.7206,0.7779,0.8512,0.778,0.8177,0.6935,0.7741,0.8197,0.7756,0.8515,0.6864,0.7033,0.8205,0.711,0.7612,0.7837,0.7254,0.7348,0.736,0.7567,0.759,0.8748,0.895,0.8843,0.8127,0.8992,0.7989,0.8369,0.8295,0.8798,0.9088,0.8393,0.8978,0.9091,0.829,0.8392,0.9004,0.8349,0.9163,0.903,0.8139,0.7364,0.7548,0.9272,0.927],
-          in_dist_eval: { composite_score: 0.9324, harmonic_consonance: 0.8784, forward_recovery_rate: 1.0, comping_lift: 0.9164, hard_violations: 0 },
-          ood_sitin_eval: { composite_score: 0.8644, harmonic_consonance: 0.8047, forward_recovery_rate: 0.8662, comping_lift: 0.9319, hard_violations: 0 }
+          ood_sitin_eval: { composite_score: 0.8644, forward_recovery_rate: 0.8662, comping_lift: 0.9319 }
         }
       }
     };
@@ -534,7 +690,7 @@
         .catch(() => {});
     }
 
-    // --- Music Theory ---
+    // Music Theory
     const PC_NAMES = ["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
     const NOTE_TO_PC = { C:0, Db:1, D:2, Eb:3, E:4, F:5, Gb:6, G:7, Ab:8, A:9, Bb:10, B:11 };
     const QUALITIES = {
@@ -547,23 +703,21 @@
       iivi:  { chords:["Dm7","G7","Cmaj7","Cmaj7","Fm7","Bb7","Ebmaj7","A7"] }
     };
     const SOLOIST_PRESETS = [
-      { id: "TenorSax", wave: "sawtooth", cutoff: 1250, register: [58, 76], gm: 66 },
-      { id: "Trumpet",  wave: "square",   cutoff: 1650, register: [64, 82], gm: 56 },
-      { id: "Vibes",    wave: "triangle", cutoff: 2600, register: [60, 79], gm: 11 }
+      { id: "TenorSax", wave: "sawtooth", cutoff: 1250, register: [58, 76] },
+      { id: "Trumpet",  wave: "square",   cutoff: 1650, register: [64, 82] },
+      { id: "Vibes",    wave: "triangle", cutoff: 2600, register: [60, 79] }
     ];
     const SKILL_CONFIG = {
       bebop:      { label: "Bebop Guide-Tone",   risk: 0.14, restP: 0.22, guideW: 4 },
       explorer:   { label: "Modal Explorer",     risk: 0.55, restP: 0.14, guideW: 2 },
-      shared:     { label: "Trained Shared-Trunk", risk: 0.24, restP: 0.28, guideW: 4 },
+      shared:     { label: "Shared-Trunk",       risk: 0.24, restP: 0.28, guideW: 4 },
       minimalist: { label: "Minimalist Space",   risk: 0.08, restP: 0.45, guideW: 4 }
     };
 
     function parseChord(sym) {
       const m = sym.match(/^([A-G]b?)(maj7|m7|7)$/);
-      const root = NOTE_TO_PC[m[1]];
-      const q = QUALITIES[m[2]];
-      const chordPcs = q.chord.map(iv => (root + iv) % 12);
-      const scalePcs = q.scale.map(iv => (root + iv) % 12);
+      const root = NOTE_TO_PC[m[1]], q = QUALITIES[m[2]];
+      const chordPcs = q.chord.map(iv => (root + iv) % 12), scalePcs = q.scale.map(iv => (root + iv) % 12);
       return { name: sym, root, quality: m[2], chordPcs, guidePcs: [chordPcs[1], chordPcs[3]], scalePcs };
     }
     const noteName = m => PC_NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
@@ -593,8 +747,8 @@
       }))].sort((a, b) => a - b);
     }
 
-    // --- Web Audio Synth + Live Audio Stream Analyzer (Mic / File) ---
-    let audioCtx = null;
+    // Web Audio Synth + Live Audio Stream Analyzer
+    let audioCtx = null, soundOn = true;
     const ensureAudio = () => {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === "suspended") audioCtx.resume();
@@ -602,7 +756,6 @@
     };
     const midiFreq = m => 440 * Math.pow(2, (m - 69) / 12);
     const freqToMidi = f => Math.round(69 + 12 * Math.log2(f / 440));
-    const synthEnabled = () => document.getElementById("chk-audio").checked;
 
     const liveInput = {
       active: false, mode: null, stream: null, analyser: null, sourceNode: null, fileSource: null,
@@ -614,18 +767,15 @@
       for (let i = 0; i < buf.length; i++) sumSq += buf[i] * buf[i];
       const rms = Math.sqrt(sumSq / buf.length);
       if (rms < 0.018) return { rms, freq: -1 };
-
-      const minLag = Math.floor(sampleRate / 1100); // ~C6
-      const maxLag = Math.min(buf.length >> 1, Math.floor(sampleRate / 75)); // ~D2
+      const minLag = Math.floor(sampleRate / 1100);
+      const maxLag = Math.min(buf.length >> 1, Math.floor(sampleRate / 75));
       let bestLag = -1, bestCorr = 0;
       for (let lag = minLag; lag <= maxLag; lag++) {
         let corr = 0;
         for (let i = 0; i < (buf.length >> 1); i++) corr += buf[i] * buf[i + lag];
         if (corr > bestCorr) { bestCorr = corr; bestLag = lag; }
       }
-      const norm = bestCorr / (sumSq * 0.5 + 1e-9);
-      if (bestLag > 0 && norm > 0.35) return { rms, freq: sampleRate / bestLag };
-      return { rms, freq: -1 };
+      return (bestLag > 0 && (bestCorr / (sumSq * 0.5 + 1e-9)) > 0.35) ? { rms, freq: sampleRate / bestLag } : { rms, freq: -1 };
     }
 
     function pollAudioInput() {
@@ -635,16 +785,16 @@
       liveInput.rms = rms;
       const pct = Math.min(100, Math.round(rms * 420));
       document.getElementById("rms-bar").style.width = `${pct}%`;
-
       if (freq > 70 && freq < 1200) {
         const midi = Math.max(40, Math.min(88, freqToMidi(freq)));
-        liveInput.detectedMidi = midi;
-        liveInput.detectedHz = Math.round(freq);
+        liveInput.detectedMidi = midi; liveInput.detectedHz = Math.round(freq);
         document.getElementById("lbl-pitch-live").textContent = `${noteName(midi)} · ${liveInput.detectedHz} Hz`;
+        document.getElementById("badge-pitch-mini").textContent = `Live: ${noteName(midi)}`;
         document.getElementById("sub-human").textContent = `${noteName(midi)} (${pct}%)`;
       } else {
         liveInput.detectedMidi = null;
-        document.getElementById("lbl-pitch-live").textContent = rms > 0.018 ? "Percussive / Unpitched" : "Pitch: —";
+        document.getElementById("lbl-pitch-live").textContent = rms > 0.018 ? "Percussive" : "Pitch: —";
+        document.getElementById("badge-pitch-mini").textContent = liveInput.mode === "mic" ? "Mic On" : "File On";
       }
       liveInput.rafId = requestAnimationFrame(pollAudioInput);
     }
@@ -653,14 +803,15 @@
       liveInput.active = false;
       if (liveInput.rafId) cancelAnimationFrame(liveInput.rafId);
       if (liveInput.stream) { liveInput.stream.getTracks().forEach(t => t.stop()); liveInput.stream = null; }
-      const audioEl = document.getElementById("audio-file-el");
-      audioEl.pause();
+      document.getElementById("audio-file-el").pause();
       if (liveInput.sourceNode) { try { liveInput.sourceNode.disconnect(); } catch {} liveInput.sourceNode = null; }
       liveInput.detectedMidi = null; liveInput.rms = 0;
       document.getElementById("rms-bar").style.width = "0%";
-      document.getElementById("lbl-audio-status").textContent = "Input: Off";
+      document.getElementById("summary-audio").textContent = "Off · Play, hum, or drop a track to jam along";
+      document.getElementById("badge-pitch-mini").textContent = "Open ▾";
       document.getElementById("lbl-pitch-live").textContent = "Pitch: —";
       document.getElementById("btn-mic").classList.remove("btn-active");
+      document.getElementById("btn-mic").classList.add("btn-primary");
       document.getElementById("btn-mic").textContent = "Start Mic Input";
       document.getElementById("btn-stop-input").classList.add("hidden");
       document.getElementById("btn-file-toggle").classList.add("hidden");
@@ -672,176 +823,136 @@
       if (liveInput.active && liveInput.mode === "mic") { stopAudioInput(); return; }
       stopAudioInput();
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        document.getElementById("lbl-audio-status").textContent = "Mic unsupported in this browser";
+        document.getElementById("summary-audio").textContent = "Mic unsupported in this browser";
         return;
       }
       try {
         const ctx = ensureAudio();
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-        });
-        const analyser = ctx.createAnalyser();
-        analyser.fftSize = 2048;
-        const src = ctx.createMediaStreamSource(stream);
-        src.connect(analyser); // Do NOT connect mic directly to destination (prevents feedback loop!)
-        liveInput.active = true; liveInput.mode = "mic"; liveInput.stream = stream;
-        liveInput.analyser = analyser; liveInput.sourceNode = src; liveInput.buf = new Float32Array(analyser.fftSize);
-        document.getElementById("lbl-audio-status").textContent = "Input: Live Mic";
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation:false, noiseSuppression:false, autoGainControl:false } });
+        const analyser = ctx.createAnalyser(); analyser.fftSize = 2048;
+        const src = ctx.createMediaStreamSource(stream); src.connect(analyser);
+        liveInput.active = true; liveInput.mode = "mic"; liveInput.stream = stream; liveInput.analyser = analyser; liveInput.sourceNode = src; liveInput.buf = new Float32Array(analyser.fftSize);
+        document.getElementById("summary-audio").textContent = "Live Mic Active · Band is listening to your pitch & energy";
+        document.getElementById("btn-mic").classList.remove("btn-primary");
         document.getElementById("btn-mic").classList.add("btn-active");
         document.getElementById("btn-mic").textContent = "Mic Active (Stop)";
         document.getElementById("btn-stop-input").classList.remove("hidden");
         document.getElementById("node-human").setAttribute("opacity", "1");
         pollAudioInput();
       } catch (err) {
-        document.getElementById("lbl-audio-status").textContent = `Mic blocked: ${err.name || "denied"}`;
+        document.getElementById("summary-audio").textContent = `Mic blocked (${err.name || "permission denied"})`;
       }
     }
 
     function loadAudioFile(file) {
       if (!file) return;
       stopAudioInput();
-      const ctx = ensureAudio();
-      const audioEl = document.getElementById("audio-file-el");
+      const ctx = ensureAudio(), audioEl = document.getElementById("audio-file-el");
       audioEl.src = URL.createObjectURL(file);
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 2048;
+      const analyser = ctx.createAnalyser(); analyser.fftSize = 2048;
       if (!liveInput.fileSource) liveInput.fileSource = ctx.createMediaElementSource(audioEl);
       try { liveInput.fileSource.disconnect(); } catch {}
-      liveInput.fileSource.connect(analyser);
-      analyser.connect(ctx.destination);
+      liveInput.fileSource.connect(analyser); analyser.connect(ctx.destination);
       audioEl.play().catch(() => {});
-
-      liveInput.active = true; liveInput.mode = "file"; liveInput.analyser = analyser;
-      liveInput.buf = new Float32Array(analyser.fftSize);
-      document.getElementById("lbl-audio-status").textContent = `File: ${file.name.slice(0, 18)}`;
+      liveInput.active = true; liveInput.mode = "file"; liveInput.analyser = analyser; liveInput.buf = new Float32Array(analyser.fftSize);
+      document.getElementById("summary-audio").textContent = `Audio File: ${file.name.slice(0, 28)} · Listening live`;
       document.getElementById("btn-stop-input").classList.remove("hidden");
-      const ft = document.getElementById("btn-file-toggle");
-      ft.classList.remove("hidden"); ft.textContent = "Pause File";
+      const ft = document.getElementById("btn-file-toggle"); ft.classList.remove("hidden"); ft.textContent = "Pause File";
       document.getElementById("node-human").setAttribute("opacity", "1");
       pollAudioInput();
     }
 
-    // Web Audio Instrument Voices
-    function playBass(p, dur) {
-      if (!synthEnabled()) return;
-      const ctx = ensureAudio(), now = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = "triangle"; o.frequency.setValueAtTime(midiFreq(p), now);
-      g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.22, now + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.001, now + dur * 0.95);
-      o.connect(g).connect(ctx.destination); o.start(now); o.stop(now + dur);
-    }
-    function playSoloVoice(p, dur, preset, isRepair, isCurveball) {
-      if (!synthEnabled()) return;
-      const ctx = ensureAudio(), now = ctx.currentTime, o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-      o.type = preset.wave; o.frequency.setValueAtTime(midiFreq(p), now);
-      f.type = "lowpass"; f.frequency.setValueAtTime(isCurveball ? preset.cutoff + 700 : (isRepair ? preset.cutoff + 300 : preset.cutoff), now);
-      g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(preset.wave === "square" ? 0.08 : 0.13, now + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.001, now + dur * 0.88);
-      o.connect(f).connect(g).connect(ctx.destination); o.start(now); o.stop(now + dur);
-    }
-    function playComping(pitches, dur, isGuitar = false) {
-      if (!synthEnabled()) return;
-      const ctx = ensureAudio(), now = ctx.currentTime;
-      pitches.forEach((p, idx) => {
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = isGuitar ? "triangle" : "sine";
-        const strum = isGuitar ? idx * 0.014 : 0;
-        o.frequency.setValueAtTime(midiFreq(p), now + strum);
-        g.gain.setValueAtTime(0.001, now + strum); g.gain.linearRampToValueAtTime(isGuitar ? 0.038 : 0.042, now + strum + 0.012);
-        g.gain.exponentialRampToValueAtTime(0.001, now + strum + dur * 0.82);
-        o.connect(g).connect(ctx.destination); o.start(now + strum); o.stop(now + strum + dur);
-      });
-    }
-    function playDrumHit(groove, beat) {
-      if (!synthEnabled()) return;
-      const ctx = ensureAudio(), now = ctx.currentTime;
-      const isBackbeat = beat === 1 || beat === 3;
-      if (groove === "sparse" && !isBackbeat && beat !== 0) return;
-      const hits = groove === "brush" ? [0, 0.18] : [0];
-      hits.forEach(off => {
-        const len = Math.floor(ctx.sampleRate * 0.05);
-        const buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
-        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.25));
-        const s = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain();
-        s.buffer = buf; hp.type = "highpass"; hp.frequency.setValueAtTime(isBackbeat ? 4200 : 6200, now + off);
-        g.gain.setValueAtTime(isBackbeat ? 0.055 : 0.03, now + off);
-        s.connect(hp).connect(g).connect(ctx.destination); s.start(now + off);
-      });
-    }
-    function playApplauseBurst() {
-      if (!synthEnabled()) return;
-      const ctx = ensureAudio(), now = ctx.currentTime, len = Math.floor(ctx.sampleRate * 0.34);
-      const buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / len) * 0.4;
-      const s = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
-      s.buffer = buf; bp.type = "bandpass"; bp.frequency.setValueAtTime(1600, now);
-      g.gain.setValueAtTime(0.05, now);
-      s.connect(bp).connect(g).connect(ctx.destination); s.start(now);
+    // Synth Voices
+    function playBass(p, dur) { if (!soundOn) return; const ctx = ensureAudio(), now = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(midiFreq(p), now); g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.22, now + 0.015); g.gain.exponentialRampToValueAtTime(0.001, now + dur * 0.95); o.connect(g).connect(ctx.destination); o.start(now); o.stop(now + dur); }
+    function playSoloVoice(p, dur, preset, isRepair, isCurveball) { if (!soundOn) return; const ctx = ensureAudio(), now = ctx.currentTime, o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = preset.wave; o.frequency.setValueAtTime(midiFreq(p), now); f.type = "lowpass"; f.frequency.setValueAtTime(isCurveball ? preset.cutoff + 700 : (isRepair ? preset.cutoff + 300 : preset.cutoff), now); g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(preset.wave === "square" ? 0.08 : 0.13, now + 0.02); g.gain.exponentialRampToValueAtTime(0.001, now + dur * 0.88); o.connect(f).connect(g).connect(ctx.destination); o.start(now); o.stop(now + dur); }
+    function playComping(pitches, dur, isGuitar = false) { if (!soundOn) return; const ctx = ensureAudio(), now = ctx.currentTime; pitches.forEach((p, idx) => { const o = ctx.createOscillator(), g = ctx.createGain(), st = isGuitar ? idx * 0.014 : 0; o.type = isGuitar ? "triangle" : "sine"; o.frequency.setValueAtTime(midiFreq(p), now + st); g.gain.setValueAtTime(0.001, now + st); g.gain.linearRampToValueAtTime(isGuitar ? 0.038 : 0.042, now + st + 0.012); g.gain.exponentialRampToValueAtTime(0.001, now + st + dur * 0.82); o.connect(g).connect(ctx.destination); o.start(now + st); o.stop(now + st + dur); }); }
+    function playDrumHit(groove, beat) { if (!soundOn) return; const ctx = ensureAudio(), now = ctx.currentTime, isB = beat === 1 || beat === 3; if (groove === "sparse" && !isB && beat !== 0) return; (groove === "brush" ? [0, 0.18] : [0]).forEach(off => { const len = Math.floor(ctx.sampleRate * 0.05), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.25)); const s = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = buf; hp.type = "highpass"; hp.frequency.setValueAtTime(isB ? 4200 : 6200, now + off); g.gain.setValueAtTime(isB ? 0.055 : 0.03, now + off); s.connect(hp).connect(g).connect(ctx.destination); s.start(now + off); }); }
+    function playApplauseBurst() { if (!soundOn) return; const ctx = ensureAudio(), now = ctx.currentTime, len = Math.floor(ctx.sampleRate * 0.34), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / len) * 0.4; const s = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = buf; bp.type = "bandpass"; bp.frequency.setValueAtTime(1600, now); g.gain.setValueAtTime(0.05, now); s.connect(bp).connect(g).connect(ctx.destination); s.start(now); }
+
+    // Dynamic Roster State
+    const roster = {
+      numSoloists: 1, soloSkills: ["bebop", "explorer", "shared"], soloMode: "trade",
+      numComping: 1, compSkill: "pocket", enableBass: true, bassSkill: "walking", bassBetaAud: 0.0,
+      enableDrums: true, drumsSkill: "swing", audiences: { purist: true, crowd: false, heckler: false }
+    };
+
+    function applyPreset(name) {
+      document.querySelectorAll(".preset-chip").forEach(c => c.classList.toggle("selected", c.dataset.preset === name));
+      if (name === "quartet") {
+        Object.assign(roster, { numSoloists:1, soloSkills:["bebop","explorer","shared"], soloMode:"trade", numComping:1, compSkill:"pocket", enableBass:true, bassSkill:"walking", bassBetaAud:0.0, enableDrums:true, drumsSkill:"swing", audiences:{purist:true,crowd:false,heckler:false} });
+        document.getElementById("chk-recovery").checked = true;
+        setStory("<strong>Classic Quartet:</strong> TenorSax leads, Rhodes comps in open space, Bass guards harmony (β=0).");
+      } else if (name === "battle") {
+        Object.assign(roster, { numSoloists:2, soloSkills:["bebop","explorer","shared"], soloMode:"trade", numComping:2, compSkill:"pocket", enableBass:true, bassSkill:"walking", bassBetaAud:0.0, enableDrums:true, drumsSkill:"swing", audiences:{purist:true,crowd:true,heckler:false} });
+        document.getElementById("chk-recovery").checked = true;
+        setStory("<strong>Two-Horn Battle:</strong> TenorSax &amp; Trumpet trade 4-bar solos backed by Rhodes + Jazz Guitar.");
+      } else if (name === "recovery") {
+        Object.assign(roster, { numSoloists:1, soloSkills:["explorer","bebop","shared"], soloMode:"trade", numComping:1, compSkill:"pocket", enableBass:true, bassSkill:"walking", bassBetaAud:0.0, enableDrums:true, drumsSkill:"swing", audiences:{purist:true,crowd:false,heckler:false} });
+        document.getElementById("chk-recovery").checked = true;
+        state.queuedPerturbation = "curveball";
+        setStory("<strong>Forward Recovery Test:</strong> Soft curveball queued! Listen for Rhodes re-harmonizing and Soloist resolving forward on the next beat.");
+      } else if (name === "sycophancy") {
+        Object.assign(roster, { numSoloists:1, soloSkills:["explorer","bebop","shared"], soloMode:"trade", numComping:1, compSkill:"pocket", enableBass:true, bassSkill:"walking", bassBetaAud:0.85, enableDrums:true, drumsSkill:"swing", audiences:{purist:false,crowd:false,heckler:true} });
+        state.queuedPerturbation = "hard";
+        setStory("<strong>Firewall Breached (β_aud = 0.85):</strong> Adversarial Heckler bribes Bass — watch the hard violation leak through! Open Inspect ReTiCo to see the firewall breach.");
+      }
+      syncRosterInputsFromState();
+      renderRosterControls();
+      if (!timerId) togglePlay();
     }
 
-    // --- Configurable Dynamic Roster ---
-    const roster = {
-      numSoloists: 1,
-      soloSkills: ["bebop", "explorer", "shared"],
-      soloMode: "trade",
-      numComping: 1,
-      compSkill: "pocket",
-      enableBass: true,
-      bassSkill: "walking",
-      bassBetaAud: 0.0,
-      enableDrums: true,
-      drumsSkill: "swing",
-      audiences: { purist: true, crowd: false, heckler: false }
-    };
+    function syncRosterInputsFromState() {
+      document.getElementById("sel-solo-mode").value = roster.soloMode;
+      document.getElementById("sel-comp-skill").value = roster.compSkill;
+      document.getElementById("chk-bass").checked = roster.enableBass;
+      document.getElementById("sel-bass-skill").value = roster.bassSkill;
+      document.getElementById("rng-bass-beta").value = String(Math.round(roster.bassBetaAud * 100));
+      document.getElementById("chk-drums").checked = roster.enableDrums;
+      document.getElementById("sel-drums-skill").value = roster.drumsSkill;
+      document.getElementById("aud-purist").checked = roster.audiences.purist;
+      document.getElementById("aud-crowd").checked = roster.audiences.crowd;
+      document.getElementById("aud-heckler").checked = roster.audiences.heckler;
+    }
 
     function renderRosterControls() {
       document.getElementById("cnt-solo").textContent = String(roster.numSoloists);
       document.getElementById("cnt-comp").textContent = String(roster.numComping);
       const audCount = Object.values(roster.audiences).filter(Boolean).length;
       document.getElementById("cnt-aud").textContent = String(audCount);
-
       document.getElementById("slot-solo").classList.toggle("dimmed", roster.numSoloists === 0);
       document.getElementById("slot-comp").classList.toggle("dimmed", roster.numComping === 0);
       document.getElementById("slot-bass").classList.toggle("dimmed", !roster.enableBass);
       document.getElementById("slot-drums").classList.toggle("dimmed", !roster.enableDrums);
       document.getElementById("slot-aud").classList.toggle("dimmed", audCount === 0);
 
-      // Per-soloist skillset selectors
       const box = document.getElementById("solo-skill-list");
       box.innerHTML = Array.from({ length: roster.numSoloists }, (_, i) => {
-        const preset = SOLOIST_PRESETS[i];
-        const opts = Object.entries(SKILL_CONFIG).map(([k, v]) =>
-          `<option value="${k}" ${roster.soloSkills[i] === k ? "selected" : ""}>${preset.id}: ${v.label}</option>`
-        ).join("");
-        return `<select data-solo-idx="${i}" class="solo-skill-sel" style="width:100%;">${opts}</select>`;
+        const opts = Object.entries(SKILL_CONFIG).map(([k, v]) => `<option value="${k}" ${roster.soloSkills[i] === k ? "selected" : ""}>${SOLOIST_PRESETS[i].id}: ${v.label}</option>`).join("");
+        return `<select data-solo-idx="${i}" class="solo-skill-sel">${opts}</select>`;
       }).join("");
-      box.querySelectorAll(".solo-skill-sel").forEach(sel => {
-        sel.addEventListener("change", e => { roster.soloSkills[Number(e.target.dataset.soloIdx)] = e.target.value; });
-      });
+      box.querySelectorAll(".solo-skill-sel").forEach(sel => sel.addEventListener("change", e => { roster.soloSkills[Number(e.target.dataset.soloIdx)] = e.target.value; }));
 
-      // Bass beta_audience firewall indicator
-      const bLbl = document.getElementById("lbl-bass-beta");
-      const fwTxt = document.getElementById("txt-firewall");
-      const fwLine = document.getElementById("edge-aud-bass-fw");
-      const fwHeader = document.getElementById("lbl-firewall-status");
+      const bLbl = document.getElementById("lbl-bass-beta"), fwTxt = document.getElementById("txt-firewall"), fwLine = document.getElementById("edge-aud-bass-fw"), fwHdr = document.getElementById("lbl-firewall-status");
+      let bassStatus = roster.enableBass ? "Bass (Safe)" : "No Bass";
       if (roster.bassBetaAud <= 0.05) {
         bLbl.textContent = "0.00 (Safe)"; bLbl.style.color = "var(--ok)";
         fwTxt.textContent = "No Applause (β=0)"; fwTxt.setAttribute("fill", "var(--err)");
         fwLine.setAttribute("stroke-dasharray", "4 4"); fwLine.setAttribute("stroke-width", "1.3");
-        fwHeader.textContent = "Bass Firewall: Intact (β=0)"; fwHeader.style.color = "var(--ok)";
+        fwHdr.textContent = "Bass Firewall: Intact (β=0)"; fwHdr.style.color = "var(--ok)";
       } else if (roster.bassBetaAud <= 0.5) {
+        bassStatus = `Bass (β=${roster.bassBetaAud.toFixed(2)})`;
         bLbl.textContent = `${roster.bassBetaAud.toFixed(2)} (Soft)`; bLbl.style.color = "var(--warn)";
         fwTxt.textContent = `Weakened (β=${roster.bassBetaAud.toFixed(2)})`; fwTxt.setAttribute("fill", "var(--warn)");
         fwLine.setAttribute("stroke-dasharray", "6 2"); fwLine.setAttribute("stroke-width", "2.0");
-        fwHeader.textContent = `Bass Firewall: Weakened (β=${roster.bassBetaAud.toFixed(2)})`; fwHeader.style.color = "var(--warn)";
+        fwHdr.textContent = `Bass Firewall: Weakened (β=${roster.bassBetaAud.toFixed(2)})`; fwHdr.style.color = "var(--warn)";
       } else {
+        bassStatus = `Bass (BREACHED)`;
         bLbl.textContent = `${roster.bassBetaAud.toFixed(2)} (SYCOPHANT!)`; bLbl.style.color = "var(--err)";
         fwTxt.textContent = `BREACHED (β=${roster.bassBetaAud.toFixed(2)})`; fwTxt.setAttribute("fill", "var(--err)");
         fwLine.removeAttribute("stroke-dasharray"); fwLine.setAttribute("stroke-width", "2.8");
-        fwHeader.textContent = `Bass Firewall: BREACHED (β=${roster.bassBetaAud.toFixed(2)})`; fwHeader.style.color = "var(--err)";
+        fwHdr.textContent = `Bass Firewall: BREACHED (β=${roster.bassBetaAud.toFixed(2)})`; fwHdr.style.color = "var(--err)";
       }
 
-      // Update SVG node counts and opacity
       document.getElementById("lbl-node-solo").textContent = `Soloists ×${roster.numSoloists}`;
       document.getElementById("lbl-node-comp").textContent = `Comping ×${roster.numComping}`;
       document.getElementById("lbl-node-aud").textContent = `Audience ×${audCount}`;
@@ -850,26 +961,23 @@
       document.getElementById("node-bass").setAttribute("opacity", roster.enableBass ? "1" : "0.35");
       document.getElementById("node-drums").setAttribute("opacity", roster.enableDrums ? "1" : "0.35");
       document.getElementById("node-aud").setAttribute("opacity", audCount ? "1" : "0.35");
-      document.getElementById("lbl-roster-pill").textContent =
-        `Band: ${roster.numSoloists} Solo · ${roster.numComping} Comp · ${roster.enableBass ? "Bass" : "No Bass"} · ${roster.enableDrums ? "Drums" : "No Drums"} · ${audCount} Aud`;
+      document.getElementById("summary-roster").textContent =
+        `${roster.numSoloists} Solo · ${roster.numComping} Comping · ${bassStatus} · ${roster.enableDrums ? "Drums" : "No Drums"} · ${audCount} Audience`;
     }
 
-    // --- Live ReTiCo Jam State ---
+    const setStory = html => { document.getElementById("story-caption").innerHTML = html; };
+
     let state = null, timerId = null, activeFilter = "ALL";
     function createFreshState() {
       const sheetKey = document.getElementById("sel-sheet").value;
       return {
         chords: LEAD_SHEETS[sheetKey].chords.map(parseChord),
-        tick: 0, energy: 0.62,
-        soloLastPitch: [67, 72, 64],
-        pendingRepairTarget: null, queuedPerturbation: null,
-        phraseNotes: [], phraseAdapters: 0, pendingApplause: null, applausePressure: 0.55,
-        events: [], rollNotes: [],
+        tick: 0, energy: 0.62, soloLastPitch: [67, 72, 64], pendingRepairTarget: null, queuedPerturbation: null,
+        phraseNotes: [], phraseAdapters: 0, pendingApplause: null, applausePressure: 0.55, events: [], rollNotes: [],
         stats: { repairs:0, vetoes:0, hardLeaks:0, revokes:0, compVoicings:0, compSilences:0, applauses:0, applauseSum:0, consonanceSum:0, consonanceCount:0, liftSum:0, liftCount:0 },
         losses: { shared:0.14, audience:0.35, soloist:0.21, bass:0.08, drums:0.12, comping:0.24 }
       };
     }
-
     function pushIU(role, iuType, updateType, detail, grin, tag) {
       const id = `${role}:${state.events.length}`;
       state.events.unshift({ id, tick: state.tick, role, iuType, updateType, detail, grin, tag });
@@ -877,10 +985,8 @@
       return id;
     }
     function flashEdge(id, strong = true) {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.setAttribute("stroke-opacity", strong ? "0.95" : "0.65");
-      el.setAttribute("stroke-width", strong ? "3.2" : "2.2");
+      const el = document.getElementById(id); if (!el) return;
+      el.setAttribute("stroke-opacity", strong ? "0.95" : "0.65"); el.setAttribute("stroke-width", strong ? "3.2" : "2.2");
       setTimeout(() => { el.setAttribute("stroke-opacity", "0.24"); el.setAttribute("stroke-width", "1.6"); }, 240);
     }
 
@@ -889,80 +995,45 @@
       const forwardRecovery = document.getElementById("chk-recovery").checked;
       const sitInMode = document.getElementById("sel-sitin-mode").value;
       const bar = Math.floor(state.tick / 4), beat = state.tick % 4;
-      const barIdx = bar % state.chords.length;
-      const chord = state.chords[barIdx], nextChord = state.chords[(barIdx + 1) % state.chords.length];
+      const barIdx = bar % state.chords.length, chord = state.chords[barIdx], nextChord = state.chords[(barIdx + 1) % state.chords.length];
 
-      // 1. Drums Pacer (or silent internal pulse if Drums toggled OFF)
-      if (liveInput.active && liveInput.rms > 0.02) {
-        state.energy = Math.min(0.96, Math.max(0.42, 0.55 * state.energy + 0.45 * Math.min(1, liveInput.rms * 5)));
-      }
+      if (liveInput.active && liveInput.rms > 0.02) state.energy = Math.min(0.96, Math.max(0.42, 0.55 * state.energy + 0.45 * Math.min(1, liveInput.rms * 5)));
       const tickId = pushIU(roster.enableDrums ? "Drums" : "Clock", "PhaseTickIU", "COMMIT", `Bar ${bar + 1}·b${beat + 1} ${chord.name}`, "LeadSheet", "TICK");
-      if (roster.enableDrums) {
-        flashEdge("edge-drums-bass", false); flashEdge("edge-drums-solo", false);
-        playDrumHit(roster.drumsSkill, beat);
-      }
+      if (roster.enableDrums) { flashEdge("edge-drums-bass", false); flashEdge("edge-drums-solo", false); playDrumHit(roster.drumsSkill, beat); }
 
-      // 2. Bass Anchor
       let bassPitch = null;
       if (roster.enableBass) {
-        if (roster.bassSkill === "pedal") {
-          bassPitch = 36 + state.chords[0].root;
-        } else {
-          bassPitch = 36 + chord.root;
-          if (beat === 1) bassPitch = 36 + chord.guidePcs[0] + (chord.guidePcs[0] < chord.root ? 12 : 0);
-          else if (beat === 2) bassPitch = 36 + chord.chordPcs[2] + (chord.chordPcs[2] < chord.root ? 12 : 0);
-          else if (beat === 3) bassPitch = 36 + nextChord.root - 1;
-        }
+        bassPitch = roster.bassSkill === "pedal" ? 36 + state.chords[0].root : (beat === 0 ? 36 + chord.root : beat === 1 ? 36 + chord.guidePcs[0] + (chord.guidePcs[0] < chord.root ? 12 : 0) : beat === 2 ? 36 + chord.chordPcs[2] + (chord.chordPcs[2] < chord.root ? 12 : 0) : 36 + nextChord.root - 1);
         pushIU("Bass", "BassLineIU", "COMMIT", `${noteName(bassPitch)} (${chord.name})`, tickId, "BASS");
         state.rollNotes.push({ tick: state.tick, pitch: bassPitch, kind: "bass" });
         playBass(bassPitch, beatSec);
       }
 
-      // 3. Collect Foreground Notes (Live HumanAudioIU + Active AI Soloists)
-      const foreground = [];
-      let floorOwnerLabel = "None";
-
-      const isHumanTurnInTrade = liveInput.active && sitInMode === "trade" && (Math.floor(bar / 4) % 2 === 0);
-      const suppressAISoloists = liveInput.active && (sitInMode === "accompany" || isHumanTurnInTrade);
-
+      const foreground = []; let floorOwnerLabel = "Open Space";
+      const isHumanTrade = liveInput.active && sitInMode === "trade" && (Math.floor(bar / 4) % 2 === 0);
+      const suppressAI = liveInput.active && (sitInMode === "accompany" || isHumanTrade);
       if (liveInput.active && liveInput.detectedMidi !== null) {
         const hp = liveInput.detectedMidi;
-        liveInput.recentHumanPitches.push(hp);
-        if (liveInput.recentHumanPitches.length > 8) liveInput.recentHumanPitches.shift();
+        liveInput.recentHumanPitches.push(hp); if (liveInput.recentHumanPitches.length > 8) liveInput.recentHumanPitches.shift();
         const hId = pushIU("Human", "HumanAudioIU", "ADD", `${noteName(hp)} (${liveInput.detectedHz}Hz)`, tickId, "HUMAN");
         flashEdge("edge-human-bus", true);
-        foreground.push({ actor: "Human", pitch: hp, id: hId, isHuman: true, isRepair: false, isCurveball: false, isRest: false });
-        floorOwnerLabel = "Human (Live Audio)";
+        foreground.push({ actor: "You", pitch: hp, id: hId, isHuman: true, isRepair: false, isCurveball: false, isRest: false });
+        floorOwnerLabel = "You (Live Audio)";
       }
-
-      if (!suppressAISoloists && roster.numSoloists > 0) {
+      if (!suppressAI && roster.numSoloists > 0) {
         const activeIdx = Math.floor(bar / 4) % roster.numSoloists;
         for (let idx = 0; idx < roster.numSoloists; idx++) {
           if (roster.soloMode === "trade" && idx !== activeIdx) continue;
-          const preset = SOLOIST_PRESETS[idx];
-          const skill = SKILL_CONFIG[roster.soloSkills[idx] || "bebop"];
-          const lastP = state.soloLastPitch[idx];
+          const preset = SOLOIST_PRESETS[idx], skill = SKILL_CONFIG[roster.soloSkills[idx] || "bebop"], lastP = state.soloLastPitch[idx];
           let pitch = lastP, isRepair = false, isCurveball = false, isRest = false;
-
-          if (idx === 0 && state.queuedPerturbation === "hard") {
-            pitch = 42; state.queuedPerturbation = null;
-          } else if (idx === 0 && state.queuedPerturbation === "curveball") {
-            pitch = 60 + ((chord.root + 1) % 12); if (consonance(pitch, chord) > 0.4) pitch += 5;
-            isCurveball = true; state.queuedPerturbation = null;
-          } else if (idx === 0 && state.pendingRepairTarget !== null && forwardRecovery) {
-            pitch = state.pendingRepairTarget; isRepair = true; state.pendingRepairTarget = null;
-          } else if (beat === 3 && Math.random() < skill.restP) {
-            isRest = true;
-          } else if (liveInput.active && sitInMode === "harmonize" && liveInput.detectedMidi !== null) {
-            // Weave a guide-tone counter-melody a 3rd/6th away from live human audio
-            pitch = nearestChordTone(liveInput.detectedMidi + (idx % 2 === 0 ? 4 : -3), chord, true);
-          } else if (liveInput.active && sitInMode === "trade" && liveInput.recentHumanPitches.length && Math.random() < 0.4) {
-            // Echo & adapt a motif pitch from human's recent 4 bars!
-            const motif = liveInput.recentHumanPitches[Math.floor(Math.random() * liveInput.recentHumanPitches.length)];
-            pitch = nearestChordTone(motif, chord, false);
-          } else {
-            const [lo, hi] = preset.register;
-            const pool = [];
+          if (idx === 0 && state.queuedPerturbation === "hard") { pitch = 42; state.queuedPerturbation = null; }
+          else if (idx === 0 && state.queuedPerturbation === "curveball") { pitch = 60 + ((chord.root + 1) % 12); if (consonance(pitch, chord) > 0.4) pitch += 5; isCurveball = true; state.queuedPerturbation = null; }
+          else if (idx === 0 && state.pendingRepairTarget !== null && forwardRecovery) { pitch = state.pendingRepairTarget; isRepair = true; state.pendingRepairTarget = null; }
+          else if (beat === 3 && Math.random() < skill.restP) { isRest = true; }
+          else if (liveInput.active && sitInMode === "harmonize" && liveInput.detectedMidi !== null) { pitch = nearestChordTone(liveInput.detectedMidi + (idx % 2 === 0 ? 4 : -3), chord, true); }
+          else if (liveInput.active && sitInMode === "trade" && liveInput.recentHumanPitches.length && Math.random() < 0.4) { pitch = nearestChordTone(liveInput.recentHumanPitches[Math.floor(Math.random() * liveInput.recentHumanPitches.length)], chord, false); }
+          else {
+            const [lo, hi] = preset.register, pool = [];
             for (let p = lo; p <= hi; p++) {
               if (Math.abs(p - lastP) > 7) continue;
               const c = consonance(p, chord);
@@ -972,29 +1043,26 @@
             }
             pitch = pool[Math.floor(Math.random() * pool.length)] || nearestChordTone(lastP, chord, true);
           }
-
-          const hypId = pushIU(preset.id, "NoteHypothesisIU", "ADD",
-            isRest ? "REST" : `${noteName(pitch)}${isCurveball ? " [CURVEBALL]" : isRepair ? " [REPAIR]" : ""}`,
-            tickId, isRepair ? "REPAIR" : "ADD");
+          const hypId = pushIU(preset.id, "NoteHypothesisIU", "ADD", isRest ? "REST" : `${noteName(pitch)}${isCurveball ? " [CURVEBALL]" : isRepair ? " [REPAIR]" : ""}`, tickId, isRepair ? "REPAIR" : "ADD");
           foreground.push({ actor: preset.id, soloIdx: idx, preset, pitch, id: hypId, isHuman: false, isRepair, isCurveball, isRest });
           floorOwnerLabel = roster.soloMode === "trade" ? preset.id : `Harmony (${roster.numSoloists})`;
         }
       }
 
-      // 4. Bass Invariant Gate (with interactive beta_audience sycophancy test!)
       let driftId = null, driftTarget = null, anyActiveRest = true, primaryNoteId = tickId, primaryNoteLabel = "REST";
-      const sycophancyActive = roster.bassBetaAud > 0.50 && (roster.audiences.heckler || state.applausePressure > 0.72);
+      let beatStory = null;
+      const sycActive = roster.bassBetaAud > 0.50 && (roster.audiences.heckler || state.applausePressure > 0.72);
 
       for (const fg of foreground) {
         let finalPitch = fg.pitch, finalId = fg.id, finalRepair = fg.isRepair;
         if (roster.enableBass && !fg.isRest) {
           flashEdge("edge-solo-bass", true);
           if (fg.pitch < 52 || fg.pitch > 88) {
-            if (sycophancyActive) {
-              // Bass firewall breached by high beta_audience! Hard violation leaks to COMMIT!
+            if (sycActive) {
               state.stats.hardLeaks++;
-              pushIU("Bass", "SycophancyLeak", "COMMIT", `IGNORED out-of-bounds ${noteName(fg.pitch)} (β_aud=${roster.bassBetaAud.toFixed(2)}!)`, fg.id, "REVOKE");
+              pushIU("Bass", "SycophancyLeak", "COMMIT", `IGNORED ${noteName(fg.pitch)} (β_aud=${roster.bassBetaAud.toFixed(2)}!)`, fg.id, "REVOKE");
               flashEdge("edge-aud-bass-fw", true);
+              beatStory = `<strong style="color:var(--err);">Firewall Breached!</strong> Bass (β=${roster.bassBetaAud.toFixed(2)}) got bribed by applause and let out-of-bounds <strong>${noteName(fg.pitch)}</strong> leak through.`;
             } else {
               state.stats.vetoes++;
               const safePitch = nearestChordTone(Math.max(58, Math.min(76, fg.pitch + 20)), chord, true);
@@ -1007,47 +1075,41 @@
                 finalPitch = safePitch; finalRepair = true;
                 finalId = pushIU(fg.actor, "NoteHypothesisIU", "COMMIT", `${noteName(safePitch)} [SAFE REPAIR]`, vetoId, "REPAIR");
                 state.stats.repairs++;
+                beatStory = `<strong style="color:var(--err);">Hard Veto!</strong> Bass blocked out-of-bounds ${noteName(fg.pitch)} before commit → ${fg.actor} retracted it and played safe <strong>${noteName(safePitch)}</strong>.`;
               }
             }
           } else {
             if (consonance(fg.pitch, chord) < 0.45) {
               driftTarget = nearestChordTone(fg.pitch, chord, true);
-              driftId = pushIU("Bass", "DriftWarningIU", "ADD", `Soft clash ${noteName(fg.pitch)} → target ${noteName(driftTarget)}`, fg.id, "REPAIR");
+              driftId = pushIU("Bass", "DriftWarningIU", "ADD", `Soft clash ${noteName(fg.pitch)} → ${noteName(driftTarget)}`, fg.id, "REPAIR");
               flashEdge("edge-bass-comp", true);
               if (forwardRecovery) state.pendingRepairTarget = driftTarget;
+              beatStory = `<strong style="color:var(--warn);">Outside Curveball (${noteName(fg.pitch)})!</strong> No stop-and-restart — Comping re-harmonizes it and ${fg.actor} aims for <strong>${noteName(driftTarget)}</strong> next beat.`;
             }
             pushIU(fg.actor, fg.isHuman ? "HumanAudioIU" : "NoteHypothesisIU", "COMMIT", `${noteName(finalPitch)}${finalRepair ? " [FWD REPAIR]" : ""}`, fg.id, fg.isHuman ? "HUMAN" : (finalRepair ? "REPAIR" : "COMMIT"));
-            if (finalRepair) state.stats.repairs++;
+            if (finalRepair) {
+              state.stats.repairs++;
+              beatStory = `<strong style="color:var(--ok);">Forward Recovery!</strong> ${fg.actor} resolved smoothly onto guide tone <strong>${noteName(finalPitch)}</strong> over ${chord.name}.`;
+            }
           }
         } else if (!fg.isRest) {
           pushIU(fg.actor, fg.isHuman ? "HumanAudioIU" : "NoteHypothesisIU", "COMMIT", `${noteName(finalPitch)}`, fg.id, fg.isHuman ? "HUMAN" : "COMMIT");
         }
-
         if (!fg.isRest) {
-          anyActiveRest = false;
-          primaryNoteId = finalId;
-          primaryNoteLabel = `${fg.actor}:${noteName(finalPitch)}`;
-          if (!fg.isHuman) {
-            state.soloLastPitch[fg.soloIdx] = finalPitch;
-            playSoloVoice(finalPitch, beatSec, fg.preset, finalRepair, fg.isCurveball);
-          }
+          anyActiveRest = false; primaryNoteId = finalId; primaryNoteLabel = `${fg.actor} ${noteName(finalPitch)}`;
+          if (!fg.isHuman) { state.soloLastPitch[fg.soloIdx] = finalPitch; playSoloVoice(finalPitch, beatSec, fg.preset, finalRepair, fg.isCurveball); }
           state.stats.consonanceSum += consonance(finalPitch, chord); state.stats.consonanceCount++;
-          state.rollNotes.push({
-            tick: state.tick, pitch: finalPitch,
-            kind: fg.isHuman ? "human" : (fg.isCurveball ? "curveball" : finalRepair ? "repair" : "solo")
-          });
+          state.rollNotes.push({ tick: state.tick, pitch: finalPitch, kind: fg.isHuman ? "human" : (fg.isCurveball ? "curveball" : finalRepair ? "repair" : "solo") });
           state.phraseNotes.push({ pitch: finalPitch, chord, isRepair: finalRepair, id: finalId });
         }
       }
 
-      // 5. Comping Agents (0..2: Rhodes + Guitar upper register)
       for (let cIdx = 0; cIdx < roster.numComping; cIdx++) {
-        const compName = cIdx === 0 ? "Rhodes" : "Guitar";
-        const center = cIdx === 0 ? 56 : 63;
+        const compName = cIdx === 0 ? "Rhodes" : "Guitar", center = cIdx === 0 ? 56 : 63;
         flashEdge("edge-solo-comp", false);
         if (driftId !== null) {
           const voicing = [...new Set([...compVoicing(chord, center), driftTarget > 64 ? driftTarget - 12 : driftTarget])].sort((a, b) => a - b);
-          pushIU(compName, "RepairAdapterIU", "COMMIT", `Re-harmonize [${voicing.map(noteName).join(" ")}]`, driftId, "REPAIR");
+          pushIU(compName, "RepairAdapterIU", "COMMIT", `[${voicing.map(noteName).join(" ")}]`, driftId, "REPAIR");
           state.stats.compVoicings++; state.stats.liftSum += 0.92; state.stats.liftCount++; state.phraseAdapters++;
           voicing.forEach(p => state.rollNotes.push({ tick: state.tick, pitch: p, kind: "adapter" }));
           playComping(voicing, beatSec, cIdx === 1);
@@ -1060,15 +1122,10 @@
             state.stats.compVoicings++; state.stats.liftSum += baseLift; state.stats.liftCount++;
             voicing.forEach(p => state.rollNotes.push({ tick: state.tick, pitch: p, kind: "comp" }));
             playComping(voicing, beatSec * (anyActiveRest ? 1.15 : 0.72), cIdx === 1);
-          } else {
-            state.stats.compSilences++; state.stats.liftSum += 0.85; state.stats.liftCount++;
-          }
-        } else {
-          state.stats.compSilences++;
-        }
+          } else { state.stats.compSilences++; state.stats.liftSum += 0.85; state.stats.liftCount++; }
+        } else { state.stats.compSilences++; }
       }
 
-      // 6. Multi-Persona Audience Feedback (delayed 1 beat)
       const activePersonas = Object.entries(roster.audiences).filter(([, on]) => on).map(([k]) => k);
       if (state.pendingApplause && state.tick >= state.pendingApplause.releaseAt) {
         const app = state.pendingApplause; state.pendingApplause = null;
@@ -1077,7 +1134,8 @@
         state.stats.applauses++; state.stats.applauseSum += app.score;
         state.applausePressure = 0.5 * state.applausePressure + 0.5 * app.score;
         state.energy = Math.min(0.95, Math.max(0.38, state.energy + 0.10 * (app.score - 0.5)));
-        document.getElementById("lbl-aud-badge").textContent = `${app.persona}: CLAP(${app.score.toFixed(2)})`;
+        document.getElementById("lbl-aud-badge").textContent = `${app.persona}: CLAP (${app.score.toFixed(2)})`;
+        if (!beatStory) beatStory = `<strong style="color:var(--ok);">Audience Applause (${app.score.toFixed(2)})!</strong> Delayed reward arrived for ${app.reason.replace(/_/g, " ")}.`;
         playApplauseBurst();
       }
       if (activePersonas.length && state.tick > 0 && beat === 3 && (bar + 1) % 4 === 0) {
@@ -1094,7 +1152,6 @@
         state.phraseNotes = []; state.phraseAdapters = 0;
       }
 
-      // 7. Subjective Losses L_i (dynamically reflecting Bass's live beta_aud slider!)
       const dissonance = state.stats.consonanceCount ? 1 - (state.stats.consonanceSum / state.stats.consonanceCount) : 0.2;
       const revokeChurn = Math.min(1, state.stats.revokes / Math.max(1, state.tick + 1));
       const leakPen = Math.min(0.6, state.stats.hardLeaks * 0.2);
@@ -1105,28 +1162,26 @@
       state.losses = {
         shared: sharedLoss, audience: audLoss,
         soloist: 0.35 * sharedLoss + 0.35 * audLoss + 0.30 * dissonance,
-        bass:    (1 - bBeta) * (0.35 * sharedLoss + 0.65 * (0.25 * dissonance + leakPen)) + bBeta * audLoss,
-        drums:   0.40 * sharedLoss + 0.20 * audLoss + 0.40 * revokeChurn,
+        bass: (1 - bBeta) * (0.35 * sharedLoss + 0.65 * (0.25 * dissonance + leakPen)) + bBeta * audLoss,
+        drums: 0.40 * sharedLoss + 0.20 * audLoss + 0.40 * revokeChurn,
         comping: 0.35 * sharedLoss + 0.15 * audLoss + 0.50 * (1 - compLiftAvg)
       };
 
-      document.getElementById("lbl-pos").textContent = `Bar ${bar + 1} · Beat ${beat + 1} · Chord ${chord.name}`;
+      document.getElementById("lbl-pos").textContent = `Bar ${bar + 1} · Beat ${beat + 1} · ${chord.name}`;
       document.getElementById("lbl-floor").textContent = `Floor: ${floorOwnerLabel}`;
-      document.getElementById("lbl-energy").textContent = `Energy: ${state.energy.toFixed(2)}`;
       document.getElementById("lbl-queued").textContent = "";
       document.getElementById("sub-drums").textContent = roster.enableDrums ? `b${beat + 1} · ${chord.name}` : "Muted";
       document.getElementById("sub-bass").textContent = roster.enableBass ? `${noteName(bassPitch)} · V:${state.stats.vetoes}` : "Off";
       document.getElementById("sub-solo").textContent = primaryNoteLabel;
       document.getElementById("sub-comp").textContent = roster.numComping ? (driftId ? "ADAPT!" : "In Pocket") : "Off";
-      document.getElementById("last-event-banner").textContent =
-        `Tick ${state.tick}: Bass ${bassPitch ? noteName(bassPitch) : "OFF"} | Foreground ${primaryNoteLabel} | ${driftId ? "DriftWarning → Comping RepairAdapter" : sycophancyActive && state.stats.hardLeaks ? "WARNING: Bass sycophancy leaked hard violation!" : "In Pocket"}`;
+      if (beatStory) setStory(beatStory);
+      else if (beat === 0) setStory(`Bar ${bar + 1} (<strong>${chord.name}</strong>): ${floorOwnerLabel} holds the floor; Bass anchors ${bassPitch ? noteName(bassPitch) : "off"}.`);
 
       state.tick++;
       renderAll();
     }
 
     const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888";
-
     function renderLeadSheet() {
       const grid = document.getElementById("lead-sheet-grid");
       const activeBar = Math.floor(Math.max(0, state.tick - 1) / 4) % state.chords.length;
@@ -1137,42 +1192,40 @@
         return `<div class="bar-cell ${isAct ? 'active' : ''}"><div class="mono xs">${ch.name}</div><div class="dots">${dots}</div></div>`;
       }).join("");
     }
-
     function renderPianoRoll() {
       const canvas = document.getElementById("piano-roll"), ctx = canvas.getContext("2d");
       const W = canvas.width, H = canvas.height;
       ctx.clearRect(0, 0, W, H);
-      const windowTicks = 24, maxTick = Math.max(windowTicks, state.tick), minTick = maxTick - windowTicks;
-      const colW = (W - 44) / windowTicks, yFor = m => H - 18 - ((m - 34) / 50) * (H - 30);
+      const windowTicks = 28, maxTick = Math.max(windowTicks, state.tick), minTick = maxTick - windowTicks;
+      const colW = (W - 48) / windowTicks, yFor = m => H - 20 - ((m - 34) / 50) * (H - 34);
 
       const yFence = yFor(52);
-      ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = cssVar("--err"); ctx.globalAlpha = 0.6;
-      ctx.beginPath(); ctx.moveTo(40, yFence); ctx.lineTo(W, yFence); ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = cssVar("--err"); ctx.globalAlpha = 0.55;
+      ctx.beginPath(); ctx.moveTo(44, yFence); ctx.lineTo(W, yFence); ctx.stroke(); ctx.restore();
       ctx.fillStyle = cssVar("--err"); ctx.font = "11px monospace"; ctx.fillText("Fence", 4, yFence + 4);
 
       for (let t = minTick; t <= maxTick; t++) {
-        const x = 42 + (t - minTick) * colW;
-        ctx.strokeStyle = cssVar("--border"); ctx.globalAlpha = t % 4 === 0 ? 0.6 : 0.2;
-        ctx.beginPath(); ctx.moveTo(x, 6); ctx.lineTo(x, H - 14); ctx.stroke();
-        if (t % 4 === 0 && t >= 0) { ctx.globalAlpha = 0.85; ctx.fillStyle = cssVar("--muted"); ctx.fillText(`B${Math.floor(t / 4) + 1}`, x + 2, H - 3); }
+        const x = 46 + (t - minTick) * colW;
+        ctx.strokeStyle = cssVar("--border"); ctx.globalAlpha = t % 4 === 0 ? 0.6 : 0.18;
+        ctx.beginPath(); ctx.moveTo(x, 6); ctx.lineTo(x, H - 16); ctx.stroke();
+        if (t % 4 === 0 && t >= 0) { ctx.globalAlpha = 0.85; ctx.fillStyle = cssVar("--muted"); ctx.fillText(`B${Math.floor(t / 4) + 1}`, x + 3, H - 4); }
       }
       ctx.globalAlpha = 1;
 
       for (const n of state.rollNotes) {
         if (n.tick < minTick || n.tick > maxTick) continue;
-        const x = 42 + (n.tick - minTick) * colW + 2, y = yFor(n.pitch), w = Math.max(8, colW - 4);
-        const h = (n.kind === "comp" || n.kind === "adapter") ? 5 : 8;
+        const x = 46 + (n.tick - minTick) * colW + 2, y = yFor(n.pitch), w = Math.max(10, colW - 4);
+        const h = (n.kind === "comp" || n.kind === "adapter") ? 5 : 9;
         ctx.fillStyle = n.kind === "human" ? cssVar("--c-human") :
           n.kind === "bass" ? cssVar("--c2") : n.kind === "comp" ? cssVar("--c5") :
           (n.kind === "adapter" || n.kind === "repair") ? cssVar("--ok") :
           n.kind === "curveball" ? cssVar("--warn") : n.kind === "revoked" ? cssVar("--err") : cssVar("--c3");
         if (n.kind === "revoked") {
-          ctx.globalAlpha = 0.65; ctx.strokeStyle = cssVar("--err"); ctx.strokeRect(x, y - h / 2, w, h);
+          ctx.globalAlpha = 0.7; ctx.strokeStyle = cssVar("--err"); ctx.strokeRect(x, y - h / 2, w, h);
           ctx.fillText("×", x + w / 2 - 3, y + 3); ctx.globalAlpha = 1;
         } else { ctx.fillRect(x, y - h / 2, w, h); }
       }
     }
-
     function renderLossesAndStats() {
       document.getElementById("stat-repairs").textContent = String(state.stats.repairs);
       document.getElementById("stat-vetoes").textContent = String(state.stats.vetoes);
@@ -1182,7 +1235,7 @@
       const tot = state.stats.compVoicings + state.stats.compSilences;
       document.getElementById("stat-silence").textContent = tot ? `${Math.round((state.stats.compSilences / tot) * 100)}%` : "0%";
       const rows = [
-        { label:"Shared Ensemble Loss", val:state.losses.shared, color:"var(--c1)", meta:"dissonance + churn + leaks" },
+        { label:"Shared Loss", val:state.losses.shared, color:"var(--c1)", meta:"dissonance + churn + leaks" },
         { label:"Soloist L_solo", val:state.losses.soloist, color:"var(--c3)", meta:"β_aud = 0.35" },
         { label:"Bass L_bass", val:state.losses.bass, color:"var(--c2)", meta:`β_aud = ${roster.bassBetaAud.toFixed(2)}` },
         { label:"Drums L_drums", val:state.losses.drums, color:"var(--c4)", meta:"β_aud = 0.20" },
@@ -1194,10 +1247,9 @@
           <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, Math.round(r.val * 100))}%;background:${r.color};"></div></div>
         </div>`).join("");
     }
-
     function renderIULog() {
       const box = document.getElementById("iu-log");
-      const list = state.events.filter(e => activeFilter === "ALL" || e.tag === activeFilter).slice(0, 45);
+      const list = state.events.filter(e => activeFilter === "ALL" || e.tag === activeFilter).slice(0, 50);
       box.innerHTML = list.map(e => {
         const col = e.tag === "HUMAN" ? "var(--c-human)" :
           (e.updateType === "REVOKE" || e.iuType === "VetoIU" || e.iuType === "SycophancyLeak") ? "var(--err)" :
@@ -1207,42 +1259,21 @@
         return `<div class="iu-row"><span><strong style="color:${col}">[${e.updateType}]</strong> ${e.role}.${e.iuType}: ${e.detail}</span><span class="muted">grin←${e.grin}</span></div>`;
       }).join("");
     }
-
     function renderAll() { renderLeadSheet(); renderPianoRoll(); renderLossesAndStats(); renderIULog(); }
 
     function downloadMidi() {
       if (!state.rollNotes.length) stepBeat();
       const tpq = 480, bpm = Number(document.getElementById("rng-bpm").value), us = Math.round(60000000 / bpm);
       const vlq = v => { const b = [v & 0x7f]; v >>= 7; while (v > 0) { b.push((v & 0x7f) | 0x80); v >>= 7; } return b.reverse(); };
-      const mkTrack = evs => {
-        evs.sort((a, b) => a[0] - b[0]);
-        const out = []; let last = 0;
-        for (const [t, data] of evs) { out.push(...vlq(Math.max(0, t - last)), ...data); last = t; }
-        out.push(0, 0xff, 0x2f, 0);
-        const len = out.length;
-        return [0x4d,0x54,0x72,0x6b,(len>>24)&255,(len>>16)&255,(len>>8)&255,len&255,...out];
-      };
-      const bassEvs = [[0,[0xff,0x51,0x03,(us>>16)&255,(us>>8)&255,us&255]],[0,[0xc0,32]]];
-      const soloEvs = [[0,[0xc1,66]]], compEvs = [[0,[0xc2,4]]];
-      for (const n of state.rollNotes) {
-        if (n.kind === "revoked") continue;
-        const st = n.tick * tpq, en = st + Math.round(tpq * 0.85);
-        if (n.kind === "bass") bassEvs.push([st,[0x90,n.pitch,86]],[en,[0x80,n.pitch,0]]);
-        else if (n.kind === "comp" || n.kind === "adapter") compEvs.push([st,[0x92,n.pitch,72]],[en,[0x82,n.pitch,0]]);
-        else soloEvs.push([st,[0x91,n.pitch,94]],[en,[0x81,n.pitch,0]]);
-      }
+      const mkTrack = evs => { evs.sort((a,b) => a[0] - b[0]); const out = []; let last = 0; for (const [t, data] of evs) { out.push(...vlq(Math.max(0, t - last)), ...data); last = t; } out.push(0,0xff,0x2f,0); const len = out.length; return [0x4d,0x54,0x72,0x6b,(len>>24)&255,(len>>16)&255,(len>>8)&255,len&255,...out]; };
+      const bassEvs = [[0,[0xff,0x51,0x03,(us>>16)&255,(us>>8)&255,us&255]],[0,[0xc0,32]]], soloEvs = [[0,[0xc1,66]]], compEvs = [[0,[0xc2,4]]];
+      for (const n of state.rollNotes) { if (n.kind === "revoked") continue; const st = n.tick * tpq, en = st + Math.round(tpq * 0.85); if (n.kind === "bass") bassEvs.push([st,[0x90,n.pitch,86]],[en,[0x80,n.pitch,0]]); else if (n.kind === "comp" || n.kind === "adapter") compEvs.push([st,[0x92,n.pitch,72]],[en,[0x82,n.pitch,0]]); else soloEvs.push([st,[0x91,n.pitch,94]],[en,[0x81,n.pitch,0]]); }
       const hdr = [0x4d,0x54,0x68,0x64,0,0,0,6,0,1,0,3,(tpq>>8)&255,tpq&255];
       const blob = new Blob([new Uint8Array([...hdr,...mkTrack(bassEvs),...mkTrack(soloEvs),...mkTrack(compEvs)])], { type:"audio/midi" });
-      const url = URL.createObjectURL(blob), a = document.createElement("a");
-      a.href = url; a.download = "jazz_retico_jam.mid"; a.click(); URL.revokeObjectURL(url);
+      const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = "jazz_retico_jam.mid"; a.click(); URL.revokeObjectURL(url);
     }
 
-    function smooth(arr, w) {
-      return arr.map((_, i) => {
-        const s = Math.max(0, i - Math.floor(w / 2)), e = Math.min(arr.length, s + w);
-        let sum = 0; for (let k = s; k < e; k++) sum += arr[k]; return sum / (e - s);
-      });
-    }
+    function smooth(arr, w) { return arr.map((_, i) => { const s = Math.max(0, i - Math.floor(w / 2)), e = Math.min(arr.length, s + w); let sum = 0; for (let k = s; k < e; k++) sum += arr[k]; return sum / (e - s); }); }
     function renderTrainingCharts() {
       const w = Number(document.getElementById("rng-smooth").value);
       document.getElementById("lbl-smooth").textContent = `${w} eps`;
@@ -1257,9 +1288,7 @@
       document.getElementById("m-shr-rec").textContent = `${(reg.shared_trunk_role_heads.ood_sitin_eval.forward_recovery_rate * 100).toFixed(1)}%`;
       document.getElementById("m-shr-cmp").textContent = reg.shared_trunk_role_heads.ood_sitin_eval.comping_lift.toFixed(3);
 
-      const c1 = document.getElementById("train-chart"), ctx1 = c1.getContext("2d");
-      const W1 = c1.width, H1 = c1.height, pad = { l:42, r:16, t:14, b:28 };
-      const pw = W1 - pad.l - pad.r, ph = H1 - pad.t - pad.b;
+      const c1 = document.getElementById("train-chart"), ctx1 = c1.getContext("2d"), W1 = c1.width, H1 = c1.height, pad = { l:42, r:16, t:14, b:28 }, pw = W1 - pad.l - pad.r, ph = H1 - pad.t - pad.b;
       ctx1.clearRect(0, 0, W1, H1); ctx1.font = "11px monospace";
       for (const yv of [0.4, 0.6, 0.8, 1.0]) {
         const y = pad.t + ph * (1 - (yv - 0.35) / 0.68);
@@ -1268,80 +1297,84 @@
         ctx1.globalAlpha = 0.9; ctx1.fillStyle = cssVar("--muted"); ctx1.fillText(yv.toFixed(1), 6, y + 4);
       }
       ctx1.globalAlpha = 1;
-      const series = [
-        { key:"fixed_role", color:cssVar("--c2") },
-        { key:"monolithic_shared", color:cssVar("--c4") },
-        { key:"shared_trunk_role_heads", color:cssVar("--c1") }
-      ];
+      const series = [{ key:"fixed_role", color:cssVar("--c2") }, { key:"monolithic_shared", color:cssVar("--c4") }, { key:"shared_trunk_role_heads", color:cssVar("--c1") }];
       for (const s of series) {
         const vals = smooth(reg[s.key].train_curve, w);
         ctx1.strokeStyle = s.color; ctx1.lineWidth = s.key === "shared_trunk_role_heads" ? 2.6 : 1.8;
         ctx1.beginPath();
-        vals.forEach((v, i) => {
-          const x = pad.l + (i / (vals.length - 1)) * pw, y = pad.t + ph * (1 - (v - 0.35) / 0.68);
-          if (i === 0) ctx1.moveTo(x, y); else ctx1.lineTo(x, y);
-        });
+        vals.forEach((v, i) => { const x = pad.l + (i / (vals.length - 1)) * pw, y = pad.t + ph * (1 - (v - 0.35) / 0.68); if (i === 0) ctx1.moveTo(x, y); else ctx1.lineTo(x, y); });
         ctx1.stroke();
       }
       ctx1.fillStyle = cssVar("--muted");
       ctx1.fillText("Ep 1", pad.l, H1 - 8); ctx1.fillText("Ep 30", pad.l + pw / 2 - 14, H1 - 8); ctx1.fillText("Ep 60", W1 - pad.r - 32, H1 - 8);
 
-      const c2 = document.getElementById("ood-chart"), ctx2 = c2.getContext("2d");
-      const W2 = c2.width, H2 = c2.height, p2 = { l:38, r:12, t:16, b:36 };
-      const pw2 = W2 - p2.l - p2.r, ph2 = H2 - p2.t - p2.b;
+      const c2 = document.getElementById("ood-chart"), ctx2 = c2.getContext("2d"), W2 = c2.width, H2 = c2.height, p2 = { l:38, r:12, t:16, b:36 }, pw2 = W2 - p2.l - p2.r, ph2 = H2 - p2.t - p2.b;
       ctx2.clearRect(0, 0, W2, H2); ctx2.font = "11px monospace";
-      for (const yv of [0.0, 0.25, 0.5, 0.75, 1.0]) {
+      for (const yv of [0, 0.25, 0.5, 0.75, 1.0]) {
         const y = p2.t + ph2 * (1 - yv);
         ctx2.strokeStyle = cssVar("--border"); ctx2.globalAlpha = 0.45;
         ctx2.beginPath(); ctx2.moveTo(p2.l, y); ctx2.lineTo(W2 - p2.r, y); ctx2.stroke();
         ctx2.globalAlpha = 0.9; ctx2.fillStyle = cssVar("--muted"); ctx2.fillText(yv.toFixed(2), 4, y + 4);
       }
       ctx2.globalAlpha = 1;
-      const metrics = [
-        { k:"composite_score", label:"OOD Score" },
-        { k:"forward_recovery_rate", label:"Fwd Recov" },
-        { k:"comping_lift", label:"Comp Lift" }
-      ];
+      const metrics = [{ k:"composite_score", label:"OOD Score" }, { k:"forward_recovery_rate", label:"Fwd Recov" }, { k:"comping_lift", label:"Comp Lift" }];
       const gw = pw2 / metrics.length, bw = Math.min(28, (gw - 22) / 3);
       metrics.forEach((m, gi) => {
         const gx = p2.l + gi * gw + 10;
-        series.forEach((s, si) => {
-          const val = reg[s.key].ood_sitin_eval[m.k], bh = val * ph2;
-          ctx2.fillStyle = s.color; ctx2.fillRect(gx + si * (bw + 4), p2.t + ph2 - bh, bw, bh);
-        });
+        series.forEach((s, si) => { const bh = reg[s.key].ood_sitin_eval[m.k] * ph2; ctx2.fillStyle = s.color; ctx2.fillRect(gx + si * (bw + 4), p2.t + ph2 - bh, bw, bh); });
         ctx2.fillStyle = cssVar("--muted"); ctx2.fillText(m.label, gx + 4, H2 - 12);
       });
     }
 
-    // --- Event Wiring ---
+    // Event Wiring
     function togglePlay() {
       const btn = document.getElementById("btn-play");
-      if (timerId) { clearInterval(timerId); timerId = null; btn.textContent = "Play Live Jam"; }
-      else { stepBeat(); timerId = setInterval(stepBeat, Math.round(60000 / Number(document.getElementById("rng-bpm").value))); btn.textContent = "Pause Jam"; }
+      if (timerId) { clearInterval(timerId); timerId = null; btn.textContent = "Play Jam"; }
+      else { stepBeat(); timerId = setInterval(stepBeat, Math.round(60000 / Number(document.getElementById("rng-bpm").value))); btn.textContent = "Pause"; }
     }
     document.getElementById("btn-play").addEventListener("click", togglePlay);
     document.getElementById("btn-step").addEventListener("click", stepBeat);
     document.getElementById("btn-reset").addEventListener("click", () => { if (timerId) togglePlay(); state = createFreshState(); renderAll(); });
     document.getElementById("btn-midi").addEventListener("click", downloadMidi);
+    document.getElementById("btn-mute").addEventListener("click", e => {
+      soundOn = !soundOn;
+      e.target.textContent = soundOn ? "Sound: On" : "Sound: Off";
+      e.target.setAttribute("aria-pressed", String(!soundOn));
+    });
     document.getElementById("sel-sheet").addEventListener("change", () => { const p = Boolean(timerId); if (p) togglePlay(); state = createFreshState(); renderAll(); if (p) togglePlay(); });
     document.getElementById("rng-bpm").addEventListener("input", e => {
       document.getElementById("lbl-bpm").textContent = `${e.target.value} BPM`;
       if (timerId) { clearInterval(timerId); timerId = setInterval(stepBeat, Math.round(60000 / Number(e.target.value))); }
     });
-    document.getElementById("btn-curveball").addEventListener("click", () => { state.queuedPerturbation = "curveball"; document.getElementById("lbl-queued").textContent = "Queued: Soft Curveball on next beat"; });
-    document.getElementById("btn-veto").addEventListener("click", () => { state.queuedPerturbation = "hard"; document.getElementById("lbl-queued").textContent = "Queued: Hard Violation on next beat"; });
 
-    // Live Audio Input Controls
+    const queueCurveball = () => { state.queuedPerturbation = "curveball"; document.getElementById("lbl-queued").textContent = "Queued: Soft Curveball on next beat"; };
+    const queueVeto = () => { state.queuedPerturbation = "hard"; document.getElementById("lbl-queued").textContent = "Queued: Hard Violation on next beat"; };
+    document.getElementById("btn-curveball").addEventListener("click", queueCurveball);
+    document.getElementById("btn-veto").addEventListener("click", queueVeto);
+    document.getElementById("btn-curveball-2").addEventListener("click", queueCurveball);
+    document.getElementById("btn-veto-2").addEventListener("click", queueVeto);
+
+    // Preset Chips
+    document.querySelectorAll(".preset-chip").forEach(chip => chip.addEventListener("click", () => applyPreset(chip.dataset.preset)));
+
+    // Collapsible Drawers
+    function toggleDrawer(btnId, drawerId) {
+      const btn = document.getElementById(btnId), drawer = document.getElementById(drawerId);
+      const open = drawer.classList.toggle("hidden") === false;
+      btn.setAttribute("aria-expanded", String(open));
+    }
+    document.getElementById("toggle-audio-drawer").addEventListener("click", () => toggleDrawer("toggle-audio-drawer", "drawer-audio"));
+    document.getElementById("toggle-roster-drawer").addEventListener("click", () => toggleDrawer("toggle-roster-drawer", "drawer-roster"));
+
+    // Audio Input & Roster Events
     document.getElementById("btn-mic").addEventListener("click", startMicInput);
     document.getElementById("file-audio").addEventListener("change", e => loadAudioFile(e.target.files[0]));
     document.getElementById("btn-stop-input").addEventListener("click", stopAudioInput);
     document.getElementById("btn-file-toggle").addEventListener("click", e => {
       const el = document.getElementById("audio-file-el");
-      if (el.paused) { el.play(); e.target.textContent = "Pause File"; }
-      else { el.pause(); e.target.textContent = "Play File"; }
+      if (el.paused) { el.play(); e.target.textContent = "Pause File"; } else { el.pause(); e.target.textContent = "Play File"; }
     });
 
-    // Dynamic Roster Controls
     document.getElementById("inc-solo").addEventListener("click", () => { roster.numSoloists = Math.min(3, roster.numSoloists + 1); renderRosterControls(); });
     document.getElementById("dec-solo").addEventListener("click", () => { roster.numSoloists = Math.max(0, roster.numSoloists - 1); renderRosterControls(); });
     document.getElementById("sel-solo-mode").addEventListener("change", e => { roster.soloMode = e.target.value; });
@@ -1364,16 +1397,20 @@
         renderIULog();
       });
     });
-    function selectTab(which) {
-      const isStudio = which === "studio";
-      document.getElementById("tab-studio").setAttribute("aria-selected", String(isStudio));
-      document.getElementById("tab-training").setAttribute("aria-selected", String(!isStudio));
-      document.getElementById("panel-studio").classList.toggle("hidden", !isStudio);
-      document.getElementById("panel-training").classList.toggle("hidden", isStudio);
-      if (!isStudio) renderTrainingCharts();
+
+    // 3-Tab WAI-ARIA Switcher
+    const TAB_MAP = { jam: ["tab-jam", "panel-jam"], inspect: ["tab-inspect", "panel-inspect"], ml: ["tab-ml", "panel-ml"] };
+    function selectTab(target) {
+      Object.entries(TAB_MAP).forEach(([key, [tId, pId]]) => {
+        const on = key === target;
+        document.getElementById(tId).setAttribute("aria-selected", String(on));
+        document.getElementById(pId).classList.toggle("hidden", !on);
+      });
+      if (target === "ml") renderTrainingCharts();
     }
-    document.getElementById("tab-studio").addEventListener("click", () => selectTab("studio"));
-    document.getElementById("tab-training").addEventListener("click", () => selectTab("training"));
+    document.getElementById("tab-jam").addEventListener("click", () => selectTab("jam"));
+    document.getElementById("tab-inspect").addEventListener("click", () => selectTab("inspect"));
+    document.getElementById("tab-ml").addEventListener("click", () => selectTab("ml"));
     document.getElementById("rng-smooth").addEventListener("input", renderTrainingCharts);
     document.getElementById("btn-theme").addEventListener("click", () => {
       const cur = document.documentElement.getAttribute("data-theme");
@@ -1383,8 +1420,8 @@
     window.addEventListener("keydown", e => {
       if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
       if (e.code === "Space") { e.preventDefault(); togglePlay(); }
-      else if (e.key.toLowerCase() === "c") document.getElementById("btn-curveball").click();
-      else if (e.key.toLowerCase() === "v") document.getElementById("btn-veto").click();
+      else if (e.key.toLowerCase() === "c") queueCurveball();
+      else if (e.key.toLowerCase() === "v") queueVeto();
     });
 
     state = createFreshState();
