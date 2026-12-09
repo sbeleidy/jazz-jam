@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jazz ReTiCo — Low-Latency Multi-Agent Jam Studio &amp; Training Lab</title>
+  <style>
+    :root {
+      --bg: #111317;
+      --surface: #181c22;
+      --surface-alt: #12151a;
+      --border: #2a303b;
+      --fg: #eef1f5;
+      --muted: #98a2b3;
+      --primary: #d99b26;
+      --primary-fg: #111317;
+      --c1: #d99b26; /* Brass / Drums / Shared Trunk */
+      --c2: #4ea1d3; /* Bass Anchor / Fixed-Role */
+      --c3: #e06d53; /* Soloist */
+      --c4: #8892b0; /* Monolithic / Audience link */
+      --c5: #6bb39b; /* Comping */
+      --ok: #3fb97a;
+      --warn: #e5a93c;
+      --err: #e05d5d;
+      --radius: 8px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    html[data-theme="light"] {
+      --bg: #f6f5f2;
+      --surface: #ffffff;
+      --surface-alt: #f0eee9;
+      --border: #d8d4cb;
+      --fg: #1b1e23;
+      --muted: #5b6370;
+      --primary: #b5770f;
+      --primary-fg: #ffffff;
+      --c1: #b5770f;
+      --c2: #1f6fa3;
+      --c3: #c24b32;
+      --c4: #5f6982;
+      --c5: #2c7a63;
+      --ok: #1f8a52;
+      --warn: #b3730e;
+      --err: #c43737;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .container { max-width: 1220px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .header h1 { margin: 0; font-size: 1.15rem; font-weight: 650; letter-spacing: -0.01em; }
+    .subtitle { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
+    .mono { font-family: var(--mono); }
+    .muted { color: var(--muted); }
+    .xs { font-size: 12px; }
+    button, select {
+      font-family: inherit; font-size: 12px; padding: 6px 11px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--surface-alt); color: var(--fg); cursor: pointer;
+    }
+    button:hover { border-color: var(--primary); }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .btn-primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); font-weight: 600; }
+    .btn-warn { border-color: var(--warn); }
+    .btn-err { border-color: var(--err); }
+    .tab-btn[aria-selected="true"] { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); font-weight: 600; }
+    .divider-top { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px; }
+    .sheet-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); gap: 6px; margin-top: 8px; }
+    .bar-cell { padding: 6px; border: 1px solid var(--border); border-radius: 6px; text-align: center; color: var(--muted); }
+    .bar-cell.active { border-color: var(--primary); background: var(--surface-alt); color: var(--fg); font-weight: 600; }
+    .dots { display: flex; justify-content: center; gap: 4px; margin-top: 4px; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border); }
+    .dot.on { background: var(--primary); }
+    .grid-12 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 960px) {
+      .grid-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+      .span-5 { grid-column: span 5; }
+      .span-7 { grid-column: span 7; }
+    }
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 780px) { .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+    .stat-box { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; }
+    .stat-val { font-family: var(--mono); font-size: 15px; font-weight: 650; margin-top: 2px; }
+    canvas { width: 100%; display: block; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-alt); }
+    .iu-log { height: 185px; overflow-y: auto; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px; padding: 8px; font-family: var(--mono); font-size: 12px; }
+    .iu-row { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--border); }
+    .iu-row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar-track { height: 8px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+    .bar-fill { height: 100%; border-radius: 99px; }
+    .badge { padding: 2px 7px; border-radius: 4px; border: 1px solid var(--border); font-family: var(--mono); font-size: 12px; }
+    .hidden { display: none !important; }
+    .iu-edge { transition: stroke-opacity 180ms ease, stroke-width 180ms ease; }
+    label { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; cursor: pointer; }
+    .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <h1>Jazz ReTiCo — Low-Latency Multi-Agent Jam Studio</h1>
+        <p class="subtitle">
+          Zero-backend ReTiCo Incremental Units (<span class="mono">ADD / REVOKE / COMMIT</span>), Web Audio jazz synthesis, forward recovery, Bass anti-sycophancy firewall, and multi-skill RL benchmark.
+        </p>
+      </div>
+      <div class="row">
+        <div role="tablist" aria-label="Workspace views" class="row">
+          <button id="tab-studio" role="tab" aria-selected="true" aria-controls="panel-studio" class="tab-btn">Live Jam Studio</button>
+          <button id="tab-training" role="tab" aria-selected="false" aria-controls="panel-training" class="tab-btn">Multi-Skill Training Lab</button>
+        </div>
+        <button id="btn-theme" aria-label="Toggle color theme">Light / Dark</button>
+      </div>
+    </header>
+
+    <!-- TAB 1: LIVE JAM STUDIO -->
+    <main id="panel-studio" role="tabpanel" aria-labelledby="tab-studio" style="display:flex;flex-direction:column;gap:14px;">
+      <section class="card">
+        <div class="between">
+          <div class="row">
+            <button id="btn-play" class="btn-primary">Play Live Jam</button>
+            <button id="btn-step">Step Beat</button>
+            <button id="btn-reset">Reset</button>
+            <button id="btn-midi">Download .mid</button>
+          </div>
+          <div class="row">
+            <label class="muted">Lead Sheet
+              <select id="sel-sheet">
+                <option value="blues">12-Bar Blues in Bb</option>
+                <option value="iivi">8-Bar Modulating ii–V–I</option>
+              </select>
+            </label>
+            <label class="muted">Tempo
+              <input id="rng-bpm" type="range" min="96" max="176" value="132" style="width:84px;accent-color:var(--primary);" />
+              <span id="lbl-bpm" class="mono" style="min-width:58px;color:var(--fg);">132 BPM</span>
+            </label>
+            <label><input id="chk-audio" type="checkbox" checked style="accent-color:var(--primary);" /> Web Audio</label>
+          </div>
+        </div>
+        <div class="between divider-top">
+          <div class="row">
+            <span class="xs muted" style="font-weight:600;">Live Perturbations:</span>
+            <button id="btn-curveball" class="btn-warn">+ Soft Curveball (C)</button>
+            <button id="btn-veto" class="btn-err">+ Hard Violation (V)</button>
+            <span id="lbl-queued" class="xs mono muted"></span>
+          </div>
+          <div class="row">
+            <label><input id="chk-recovery" type="checkbox" checked style="accent-color:var(--primary);" /> Forward Recovery</label>
+            <label><input id="chk-strolling" type="checkbox" style="accent-color:var(--primary);" /> Strolling (Mute Comping)</label>
+            <label><input id="chk-adv-applause" type="checkbox" style="accent-color:var(--primary);" /> Adversarial Applause</label>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="between xs">
+          <div class="row">
+            <strong>Shared Lead Sheet</strong>
+            <span id="lbl-pos" class="mono muted">Bar 1 · Beat 1 · Chord Bb7</span>
+          </div>
+          <div class="row mono muted">
+            <span id="lbl-floor">Floor: Soloist</span>
+            <span id="lbl-energy">Energy: 0.62</span>
+            <span id="lbl-aud-badge" class="badge" style="color:var(--fg);">Audience: Listening</span>
+          </div>
+        </div>
+        <div id="lead-sheet-grid" class="sheet-grid"></div>
+      </section>
+
+      <div class="grid-12">
+        <section class="card span-5">
+          <div class="between xs" style="margin-bottom:6px;">
+            <strong>Cyclic ReTiCo IU Bus</strong>
+            <span class="muted">Dashed = Applause Firewall</span>
+          </div>
+          <svg viewBox="0 0 420 270" style="width:100%;height:auto;" role="img" aria-label="Cyclic ReTiCo multi-agent topology">
+            <line id="edge-drums-bass" x1="210" y1="42" x2="78" y2="128" stroke="var(--c1)" stroke-width="1.6" stroke-opacity="0.28" class="iu-edge" />
+            <line id="edge-drums-solo" x1="210" y1="42" x2="342" y2="128" stroke="var(--c1)" stroke-width="1.6" stroke-opacity="0.28" class="iu-edge" />
+            <line id="edge-drums-comp" x1="210" y1="42" x2="210" y2="218" stroke="var(--c1)" stroke-width="1.5" stroke-opacity="0.22" class="iu-edge" />
+            <line id="edge-solo-bass" x1="342" y1="128" x2="78" y2="128" stroke="var(--c2)" stroke-width="1.8" stroke-opacity="0.28" class="iu-edge" />
+            <line id="edge-bass-solo" x1="78" y1="138" x2="342" y2="138" stroke="var(--err)" stroke-width="1.8" stroke-opacity="0.24" class="iu-edge" />
+            <line id="edge-solo-comp" x1="342" y1="128" x2="210" y2="218" stroke="var(--c3)" stroke-width="1.8" stroke-opacity="0.28" class="iu-edge" />
+            <line id="edge-bass-comp" x1="78" y1="128" x2="210" y2="218" stroke="var(--warn)" stroke-width="1.6" stroke-opacity="0.24" class="iu-edge" />
+            <line id="edge-solo-aud" x1="342" y1="128" x2="342" y2="225" stroke="var(--c4)" stroke-width="1.6" stroke-opacity="0.28" class="iu-edge" />
+            <line id="edge-aud-drums" x1="342" y1="225" x2="210" y2="42" stroke="var(--ok)" stroke-width="1.4" stroke-opacity="0.20" class="iu-edge" />
+            <line x1="305" y1="225" x2="96" y2="146" stroke="var(--err)" stroke-width="1.2" stroke-dasharray="4 4" stroke-opacity="0.6" />
+            <text x="162" y="196" fill="var(--err)" font-size="12" font-family="monospace">No Applause (β=0)</text>
+
+            <rect x="150" y="14" width="120" height="44" rx="8" fill="var(--surface-alt)" stroke="var(--c1)" stroke-width="2" />
+            <text x="210" y="33" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="600">Drums</text>
+            <text id="sub-drums" x="210" y="49" text-anchor="middle" fill="var(--muted)" font-size="12">PhaseTickIU</text>
+
+            <rect x="16" y="106" width="124" height="48" rx="8" fill="var(--surface-alt)" stroke="var(--c2)" stroke-width="2" />
+            <text x="78" y="126" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="600">Bass (Anchor)</text>
+            <text id="sub-bass" x="78" y="143" text-anchor="middle" fill="var(--muted)" font-size="12">Walk / Veto</text>
+
+            <rect x="280" y="106" width="124" height="48" rx="8" fill="var(--surface-alt)" stroke="var(--c3)" stroke-width="2" />
+            <text x="342" y="126" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="600">Soloist</text>
+            <text id="sub-solo" x="342" y="143" text-anchor="middle" fill="var(--muted)" font-size="12">ADD → COMMIT</text>
+
+            <rect x="144" y="206" width="132" height="48" rx="8" fill="var(--surface-alt)" stroke="var(--c5)" stroke-width="2" />
+            <text x="210" y="226" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="600">Comping</text>
+            <text id="sub-comp" x="210" y="243" text-anchor="middle" fill="var(--muted)" font-size="12">Lift / Adapt</text>
+
+            <rect x="292" y="206" width="114" height="48" rx="8" fill="var(--surface-alt)" stroke="var(--ok)" stroke-width="2" />
+            <text x="349" y="226" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="600">Audience</text>
+            <text id="sub-aud" x="349" y="243" text-anchor="middle" fill="var(--muted)" font-size="12">ApplauseIU</text>
+          </svg>
+          <div class="stat-grid xs">
+            <div class="stat-box"><div class="muted">Forward Repairs</div><div id="stat-repairs" class="stat-val">0</div></div>
+            <div class="stat-box"><div class="muted">Bass Vetoes</div><div id="stat-vetoes" class="stat-val">0</div></div>
+            <div class="stat-box"><div class="muted">Comp Silence</div><div id="stat-silence" class="stat-val">0%</div></div>
+          </div>
+        </section>
+
+        <section class="card span-7" style="display:flex;flex-direction:column;gap:8px;">
+          <div class="between xs">
+            <strong>Live Incremental Piano Roll (Bass · Comping · Soloist)</strong>
+            <div class="row muted">
+              <span><span class="swatch" style="background:var(--c3)"></span>Solo</span>
+              <span><span class="swatch" style="background:var(--warn)"></span>Curveball</span>
+              <span><span class="swatch" style="background:var(--ok)"></span>Repair/Adapt</span>
+              <span><span class="swatch" style="background:var(--c5)"></span>Comp</span>
+              <span><span class="swatch" style="background:var(--c2)"></span>Bass</span>
+              <span><span class="swatch" style="background:var(--err)"></span>Revoked</span>
+            </div>
+          </div>
+          <canvas id="piano-roll" width="680" height="270" style="height:260px;"></canvas>
+          <div id="last-event-banner" class="xs mono muted">
+            Press Play Live Jam (or Space) to start the ReTiCo beat clock. Press C for a soft curveball, V for a hard Bass veto.
+          </div>
+        </section>
+      </div>
+
+      <div class="grid-12">
+        <section class="card span-5">
+          <div class="between xs" style="margin-bottom:10px;">
+            <strong>Subjective Loss Perception (L_i)</strong>
+            <span class="mono muted">α·Shared + β·Aud + γ·Role</span>
+          </div>
+          <div id="loss-bars" style="display:flex;flex-direction:column;gap:9px;" class="xs"></div>
+          <p class="xs muted divider-top" style="margin-bottom:0;">
+            <strong style="color:var(--fg);">Bass (β_aud = 0.00)</strong> stays unaffected when Adversarial Applause is enabled, providing an architectural firewall against sycophancy.
+          </p>
+        </section>
+
+        <section class="card span-7">
+          <div class="between xs" style="margin-bottom:8px;">
+            <strong>ReTiCo IU Stream &amp; <span class="mono">grounded_in</span> Provenance</strong>
+            <div class="row">
+              <button data-filter="ALL" class="filter-btn btn-primary">All</button>
+              <button data-filter="REVOKE" class="filter-btn">Revoke/Veto</button>
+              <button data-filter="REPAIR" class="filter-btn">Drift/Repair</button>
+              <button data-filter="APPLAUSE" class="filter-btn">Applause</button>
+            </div>
+          </div>
+          <div id="iu-log" class="iu-log"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- TAB 2: MULTI-SKILL TRAINING LAB -->
+    <section id="panel-training" role="tabpanel" aria-labelledby="tab-training" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="card between">
+        <div>
+          <strong style="font-size:14px;">Multi-Skill Role-Rotation Anti-Overfitting Benchmark</strong>
+          <p class="subtitle">
+            Verified Python policy-gradient results from <span class="mono">src/jazz_retico/training.py</span> (60 training episodes, 12-episode Zero-Shot "Sit-In" OOD eval on unseen keys, curveballs, and adversarial applause).
+          </p>
+        </div>
+        <label class="muted">Smoothing
+          <input id="rng-smooth" type="range" min="1" max="9" value="5" style="width:90px;accent-color:var(--primary);" />
+          <span id="lbl-smooth" class="mono" style="color:var(--fg);min-width:44px;">5 eps</span>
+        </label>
+      </div>
+
+      <div class="grid-3 xs">
+        <div class="card">
+          <div class="between"><strong>1. Fixed-Role Specialists</strong><span class="badge" style="color:var(--err);border-color:var(--err);">Overfits (+0.164 gap)</span></div>
+          <div class="stat-grid">
+            <div><div class="muted">OOD Score</div><div id="m-fix-ood" class="stat-val">0.530</div></div>
+            <div><div class="muted">Fwd Recov</div><div id="m-fix-rec" class="stat-val">11.1%</div></div>
+            <div><div class="muted">Comp Lift</div><div id="m-fix-cmp" class="stat-val">0.763</div></div>
+          </div>
+          <p class="muted" style="margin:8px 0 0;">Trained on calm Bb blues only; memorizes key/partner shortcuts and collapses under OOD modulating ii–V–I curveballs.</p>
+        </div>
+        <div class="card">
+          <div class="between"><strong>2. Monolithic Shared</strong><span class="badge" style="color:var(--warn);border-color:var(--warn);">Mushy Average</span></div>
+          <div class="stat-grid">
+            <div><div class="muted">OOD Score</div><div id="m-mon-ood" class="stat-val">0.803</div></div>
+            <div><div class="muted">Fwd Recov</div><div id="m-mon-rec" class="stat-val">85.8%</div></div>
+            <div><div class="muted">Comp Lift</div><div id="m-mon-cmp" class="stat-val">0.754</div></div>
+          </div>
+          <p class="muted" style="margin:8px 0 0;">Fixes forward recovery via curriculum, but opposite Soloist/Comping polarities fight in one shared head, dragging Comping Lift down.</p>
+        </div>
+        <div class="card" style="border-color:var(--primary);">
+          <div class="between"><strong>3. Shared Trunk + Role Heads</strong><span class="badge" style="color:var(--ok);border-color:var(--ok);">Best OOD + Inner Voice</span></div>
+          <div class="stat-grid">
+            <div><div class="muted">OOD Score</div><div id="m-shr-ood" class="stat-val">0.864</div></div>
+            <div><div class="muted">Fwd Recov</div><div id="m-shr-rec" class="stat-val">86.6%</div></div>
+            <div><div class="muted">Comp Lift</div><div id="m-shr-cmp" class="stat-val">0.932</div></div>
+          </div>
+          <p class="muted" style="margin:8px 0 0;">Cross-trains shared world-model trunk across All-12-Keys + strolling dropout while decoupled role heads preserve sharp role contrast. Hard violations: 0.</p>
+        </div>
+      </div>
+
+      <div class="grid-12">
+        <div class="card span-7">
+          <div class="between xs" style="margin-bottom:8px;">
+            <strong>Training Composite Score Trajectory (60 Episodes)</strong>
+            <div class="row muted">
+              <span><span class="swatch" style="background:var(--c1)"></span>Shared Trunk + Heads</span>
+              <span><span class="swatch" style="background:var(--c4)"></span>Monolithic</span>
+              <span><span class="swatch" style="background:var(--c2)"></span>Fixed-Role</span>
+            </div>
+          </div>
+          <canvas id="train-chart" width="640" height="260" style="height:245px;"></canvas>
+        </div>
+        <div class="card span-5">
+          <div class="between xs" style="margin-bottom:8px;">
+            <strong>Zero-Shot "Sit-In" OOD Breakdown</strong>
+            <span class="mono muted">Hard Violations: 0 / 0 / 0</span>
+          </div>
+          <canvas id="ood-chart" width="440" height="260" style="height:245px;"></canvas>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Embedded fallback matching site/data/benchmark_results.json; also auto-refreshes when served over HTTP
+    let BENCHMARK_DATA = {
+      config: { episodes: 60, bars_per_episode: 8, eval_episodes: 12, seed: 42 },
+      regimes: {
+        fixed_role: {
+          train_curve: [0.5072,0.5607,0.4932,0.4231,0.6819,0.6151,0.4723,0.5974,0.5254,0.606,0.5269,0.5224,0.4378,0.5442,0.4641,0.4595,0.628,0.4733,0.4539,0.4639,0.7766,0.875,0.8408,0.8098,0.8246,0.8246,0.488,0.4537,0.4766,0.4727,0.8313,0.8416,0.8362,0.4776,0.8569,0.8473,0.8543,0.8479,0.8403,0.8588,0.8434,0.8574,0.907,0.8467,0.8655,0.6142,0.8794,0.8552,0.8796,0.4937,0.882,0.8182,0.8525,0.8978,0.903,0.8715,0.8568,0.5114,0.5323,0.8451],
+          in_dist_eval: { composite_score: 0.6943, harmonic_consonance: 0.8008, forward_recovery_rate: 0.4167, comping_lift: 0.894, hard_violations: 0 },
+          ood_sitin_eval: { composite_score: 0.5302, harmonic_consonance: 0.7501, forward_recovery_rate: 0.1106, comping_lift: 0.763, hard_violations: 0 }
+        },
+        monolithic_shared: {
+          train_curve: [0.529,0.4982,0.4511,0.5948,0.5596,0.6516,0.6532,0.6952,0.6785,0.7215,0.7526,0.7363,0.7961,0.7516,0.6816,0.7368,0.7991,0.6982,0.8479,0.7782,0.8577,0.8683,0.6418,0.8358,0.7068,0.6947,0.7514,0.7946,0.7652,0.7134,0.7342,0.7033,0.7293,0.7842,0.7225,0.7893,0.8034,0.7411,0.7801,0.8341,0.8519,0.6461,0.6683,0.7745,0.6846,0.8664,0.8533,0.8003,0.8517,0.7674,0.865,0.8136,0.848,0.7681,0.7686,0.7851,0.7777,0.7912,0.7922,0.7315],
+          in_dist_eval: { composite_score: 0.8462, harmonic_consonance: 0.8395, forward_recovery_rate: 0.9722, comping_lift: 0.707, hard_violations: 0 },
+          ood_sitin_eval: { composite_score: 0.8034, harmonic_consonance: 0.791, forward_recovery_rate: 0.8583, comping_lift: 0.7539, hard_violations: 0 }
+        },
+        shared_trunk_role_heads: {
+          train_curve: [0.5636,0.405,0.5411,0.5953,0.5486,0.516,0.665,0.5719,0.6843,0.6173,0.642,0.6314,0.6736,0.7036,0.7364,0.7206,0.7779,0.8512,0.778,0.8177,0.6935,0.7741,0.8197,0.7756,0.8515,0.6864,0.7033,0.8205,0.711,0.7612,0.7837,0.7254,0.7348,0.736,0.7567,0.759,0.8748,0.895,0.8843,0.8127,0.8992,0.7989,0.8369,0.8295,0.8798,0.9088,0.8393,0.8978,0.9091,0.829,0.8392,0.9004,0.8349,0.9163,0.903,0.8139,0.7364,0.7548,0.9272,0.927],
+          in_dist_eval: { composite_score: 0.9324, harmonic_consonance: 0.8784, forward_recovery_rate: 1.0, comping_lift: 0.9164, hard_violations: 0 },
+          ood_sitin_eval: { composite_score: 0.8644, harmonic_consonance: 0.8047, forward_recovery_rate: 0.8662, comping_lift: 0.9319, hard_violations: 0 }
+        }
+      }
+    };
+
+    if (location.protocol.startsWith("http")) {
+      fetch("./data/benchmark_results.json")
+        .then(r => r.ok ? r.json() : null)
+        .then(json => { if (json && json.regimes) { BENCHMARK_DATA = json; renderTrainingCharts(); } })
+        .catch(() => {});
+    }
+
+    const PC_NAMES = ["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
+    const NOTE_TO_PC = { C:0, Db:1, D:2, Eb:3, E:4, F:5, Gb:6, G:7, Ab:8, A:9, Bb:10, B:11 };
+    const QUALITIES = {
+      maj7: { chord:[0,4,7,11], scale:[0,2,4,6,7,9,11] },
+      "7":  { chord:[0,4,7,10], scale:[0,2,4,5,7,9,10] },
+      m7:   { chord:[0,3,7,10], scale:[0,2,3,5,7,9,10] }
+    };
+    const LEAD_SHEETS = {
+      blues: { chords:["Bb7","Eb7","Bb7","Bb7","Eb7","Eb7","Bb7","G7","Cm7","F7","Bb7","F7"] },
+      iivi:  { chords:["Dm7","G7","Cmaj7","Cmaj7","Fm7","Bb7","Ebmaj7","A7"] }
+    };
+
+    function parseChord(sym) {
+      const m = sym.match(/^([A-G]b?)(maj7|m7|7)$/);
+      const root = NOTE_TO_PC[m[1]];
+      const q = QUALITIES[m[2]];
+      const chordPcs = q.chord.map(iv => (root + iv) % 12);
+      const scalePcs = q.scale.map(iv => (root + iv) % 12);
+      return { name: sym, root, quality: m[2], chordPcs, guidePcs: [chordPcs[1], chordPcs[3]], scalePcs };
+    }
+    const noteName = m => PC_NAMES[m % 12] + (Math.floor(m / 12) - 1);
+    const consonance = (m, ch) => {
+      const pc = m % 12;
+      if (ch.guidePcs.includes(pc)) return 1.0;
+      if (ch.chordPcs.includes(pc)) return 0.9;
+      if (ch.scalePcs.includes(pc)) return 0.65;
+      return 0.25;
+    };
+    function nearestChordTone(m, ch, preferGuide = true) {
+      const targets = preferGuide ? ch.guidePcs : ch.chordPcs;
+      for (let d = 0; d <= 6; d++) {
+        for (const cand of [m + d, m - d]) {
+          if (targets.includes(((cand % 12) + 12) % 12)) return cand;
+        }
+      }
+      return m;
+    }
+    function compVoicing(ch, center = 57) {
+      const pcs = [ch.guidePcs[0], ch.chordPcs[2], ch.guidePcs[1], (ch.root + 2) % 12];
+      return [...new Set(pcs.map(pc => {
+        let p = center - (center % 12) + pc;
+        if (p < center - 6) p += 12;
+        if (p > center + 6) p -= 12;
+        return p;
+      }))].sort((a, b) => a - b);
+    }
+
+    // Web Audio Jazz Synthesizer
+    let audioCtx = null;
+    const ensureAudio = () => {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    };
+    const midiFreq = m => 440 * Math.pow(2, (m - 69) / 12);
+    const audioEnabled = () => document.getElementById("chk-audio").checked;
+
+    function playBass(p, dur) {
+      if (!audioEnabled()) return;
+      ensureAudio();
+      const now = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "triangle"; o.frequency.setValueAtTime(midiFreq(p), now);
+      g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.22, now + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur * 0.95);
+      o.connect(g).connect(audioCtx.destination); o.start(now); o.stop(now + dur);
+    }
+    function playSolo(p, dur, isRepair, isCurveball) {
+      if (!audioEnabled()) return;
+      ensureAudio();
+      const now = audioCtx.currentTime, o = audioCtx.createOscillator(), f = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+      o.type = "sawtooth"; o.frequency.setValueAtTime(midiFreq(p), now);
+      f.type = "lowpass"; f.frequency.setValueAtTime(isCurveball ? 1900 : (isRepair ? 1550 : 1250), now);
+      g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.14, now + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur * 0.88);
+      o.connect(f).connect(g).connect(audioCtx.destination); o.start(now); o.stop(now + dur);
+    }
+    function playComping(pitches, dur) {
+      if (!audioEnabled()) return;
+      ensureAudio();
+      const now = audioCtx.currentTime;
+      pitches.forEach(p => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = "sine"; o.frequency.setValueAtTime(midiFreq(p), now);
+        g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.045, now + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur * 0.85);
+        o.connect(g).connect(audioCtx.destination); o.start(now); o.stop(now + dur);
+      });
+    }
+    function playRide(isBackbeat) {
+      if (!audioEnabled()) return;
+      ensureAudio();
+      const now = audioCtx.currentTime, len = Math.floor(audioCtx.sampleRate * 0.055);
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.25));
+      const s = audioCtx.createBufferSource(), hp = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+      s.buffer = buf; hp.type = "highpass"; hp.frequency.setValueAtTime(isBackbeat ? 4200 : 6200, now);
+      g.gain.setValueAtTime(isBackbeat ? 0.055 : 0.032, now);
+      s.connect(hp).connect(g).connect(audioCtx.destination); s.start(now);
+    }
+    function playApplauseBurst() {
+      if (!audioEnabled()) return;
+      ensureAudio();
+      const now = audioCtx.currentTime, len = Math.floor(audioCtx.sampleRate * 0.35);
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / len) * 0.4;
+      const s = audioCtx.createBufferSource(), bp = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+      s.buffer = buf; bp.type = "bandpass"; bp.frequency.setValueAtTime(1600, now);
+      g.gain.setValueAtTime(0.05, now);
+      s.connect(bp).connect(g).connect(audioCtx.destination); s.start(now);
+    }
+
+    let state = null, timerId = null, activeFilter = "ALL";
+    function createFreshState() {
+      const sheetKey = document.getElementById("sel-sheet").value;
+      return {
+        chords: LEAD_SHEETS[sheetKey].chords.map(parseChord),
+        tick: 0, energy: 0.62, lastPitch: 67, pendingRepairTarget: null, queuedPerturbation: null,
+        phraseNotes: [], phraseAdapters: 0, pendingApplause: null, applauseMomentum: 0.55,
+        events: [], rollNotes: [],
+        stats: { repairs:0, vetoes:0, revokes:0, compVoicings:0, compSilences:0, applauses:0, applauseSum:0, consonanceSum:0, consonanceCount:0, liftSum:0, liftCount:0 },
+        losses: { shared:0.14, audience:0.35, soloist:0.21, bass:0.08, drums:0.12, comping:0.24 }
+      };
+    }
+
+    function pushIU(role, iuType, updateType, detail, grin, tag) {
+      const id = `${role}:${state.events.length}`;
+      state.events.unshift({ id, tick: state.tick, role, iuType, updateType, detail, grin, tag });
+      if (state.events.length > 140) state.events.pop();
+      return id;
+    }
+    function flashEdge(id, strong = true) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.setAttribute("stroke-opacity", strong ? "0.95" : "0.65");
+      el.setAttribute("stroke-width", strong ? "3.2" : "2.2");
+      setTimeout(() => { el.setAttribute("stroke-opacity", "0.24"); el.setAttribute("stroke-width", "1.6"); }, 240);
+    }
+
+    function stepBeat() {
+      const bpm = Number(document.getElementById("rng-bpm").value), beatSec = 60 / bpm;
+      const forwardRecovery = document.getElementById("chk-recovery").checked;
+      const strolling = document.getElementById("chk-strolling").checked;
+      const advApplause = document.getElementById("chk-adv-applause").checked;
+      const bar = Math.floor(state.tick / 4), beat = state.tick % 4;
+      const barIdx = bar % state.chords.length;
+      const chord = state.chords[barIdx], nextChord = state.chords[(barIdx + 1) % state.chords.length];
+
+      const tickId = pushIU("Drums", "PhaseTickIU", "COMMIT", `Bar ${bar + 1}·b${beat + 1} ${chord.name}`, "LeadSheet", "TICK");
+      flashEdge("edge-drums-bass", false); flashEdge("edge-drums-solo", false);
+      playRide(beat === 1 || beat === 3);
+
+      let bassPitch = 36 + chord.root;
+      if (beat === 1) bassPitch = 36 + chord.guidePcs[0] + (chord.guidePcs[0] < chord.root ? 12 : 0);
+      else if (beat === 2) bassPitch = 36 + chord.chordPcs[2] + (chord.chordPcs[2] < chord.root ? 12 : 0);
+      else if (beat === 3) bassPitch = 36 + nextChord.root - 1;
+      pushIU("Bass", "BassLineIU", "COMMIT", `${noteName(bassPitch)} (${chord.name})`, tickId, "BASS");
+      state.rollNotes.push({ tick: state.tick, pitch: bassPitch, kind: "bass" });
+      playBass(bassPitch, beatSec);
+
+      let pitch = state.lastPitch, isRepair = false, isCurveball = false, isRest = false, isHard = false;
+      if (state.queuedPerturbation === "hard") { pitch = 42; isHard = true; state.queuedPerturbation = null; }
+      else if (state.queuedPerturbation === "curveball") {
+        pitch = 60 + ((chord.root + 1) % 12); if (consonance(pitch, chord) > 0.4) pitch += 5;
+        isCurveball = true; state.queuedPerturbation = null;
+      } else if (state.pendingRepairTarget !== null && forwardRecovery) {
+        pitch = state.pendingRepairTarget; isRepair = true; state.pendingRepairTarget = null;
+      } else if (beat === 3 && Math.random() < 0.32) {
+        isRest = true;
+      } else {
+        const pool = [];
+        for (let p = 58; p <= 78; p++) {
+          if (Math.abs(p - state.lastPitch) > 7) continue;
+          const c = consonance(p, chord);
+          if (c >= 0.65) pool.push(p, p);
+          if (chord.guidePcs.includes(p % 12)) pool.push(p, p);
+        }
+        pitch = pool[Math.floor(Math.random() * pool.length)] || nearestChordTone(state.lastPitch, chord, true);
+      }
+
+      const hypId = pushIU("Soloist", "NoteHypothesisIU", "ADD",
+        isRest ? "REST" : `${noteName(pitch)}${isCurveball ? " [CURVEBALL]" : isHard ? " [OUT-OF-BOUNDS]" : isRepair ? " [REPAIR]" : ""}`,
+        tickId, isRepair ? "REPAIR" : "ADD");
+      flashEdge("edge-solo-bass", true);
+
+      let finalPitch = pitch, finalNoteId = hypId, driftId = null, driftTarget = null;
+      if (!isRest && (pitch < 52 || pitch > 88)) {
+        state.stats.vetoes++;
+        const safePitch = nearestChordTone(Math.max(58, Math.min(76, pitch + 20)), chord, true);
+        const vetoId = pushIU("Bass", "VetoIU", "ADD", `BLOCK ${noteName(pitch)} → safe ${noteName(safePitch)}`, hypId, "REVOKE");
+        flashEdge("edge-bass-solo", true);
+        state.rollNotes.push({ tick: state.tick, pitch: Math.max(40, pitch), kind: "revoked" });
+        state.stats.revokes++;
+        pushIU("Soloist", "NoteHypothesisIU", "REVOKE", `Retracted ${noteName(pitch)}`, vetoId, "REVOKE");
+        finalPitch = safePitch; isRepair = true;
+        finalNoteId = pushIU("Soloist", "NoteHypothesisIU", "COMMIT", `${noteName(safePitch)} [SAFE REPAIR]`, vetoId, "REPAIR");
+        state.stats.repairs++;
+      } else {
+        if (!isRest && consonance(pitch, chord) < 0.45) {
+          driftTarget = nearestChordTone(pitch, chord, true);
+          driftId = pushIU("Bass", "DriftWarningIU", "ADD", `Soft clash ${noteName(pitch)} → target ${noteName(driftTarget)}`, hypId, "REPAIR");
+          flashEdge("edge-bass-comp", true);
+          if (forwardRecovery) state.pendingRepairTarget = driftTarget;
+        }
+        pushIU("Soloist", "NoteHypothesisIU", "COMMIT", isRest ? "REST" : `${noteName(pitch)}${isRepair ? " [FWD REPAIR]" : ""}`, hypId, isRepair ? "REPAIR" : "COMMIT");
+        if (isRepair) state.stats.repairs++;
+      }
+
+      if (!isRest) {
+        state.lastPitch = finalPitch;
+        state.stats.consonanceSum += consonance(finalPitch, chord); state.stats.consonanceCount++;
+        state.rollNotes.push({ tick: state.tick, pitch: finalPitch, kind: isCurveball ? "curveball" : isRepair ? "repair" : "solo" });
+        state.phraseNotes.push({ pitch: finalPitch, chord, isRepair, id: finalNoteId });
+        playSolo(finalPitch, beatSec, isRepair, isCurveball);
+      }
+
+      if (!strolling) {
+        flashEdge("edge-solo-comp", false);
+        if (driftId !== null) {
+          const voicing = [...new Set([...compVoicing(chord), driftTarget > 64 ? driftTarget - 12 : driftTarget])].sort((a, b) => a - b);
+          pushIU("Comping", "RepairAdapterIU", "COMMIT", `Re-harmonize [${voicing.map(noteName).join(" ")}]`, driftId, "REPAIR");
+          state.stats.compVoicings++; state.stats.liftSum += 0.92; state.stats.liftCount++; state.phraseAdapters++;
+          voicing.forEach(p => state.rollNotes.push({ tick: state.tick, pitch: p, kind: "adapter" }));
+          playComping(voicing, beatSec);
+        } else {
+          const lift = isRest ? 0.85 : (beat === 0 ? 0.62 : (beat === 2 ? 0.12 : 0.45));
+          if (lift >= 0.30) {
+            const voicing = compVoicing(chord);
+            pushIU("Comping", "ChordVoicingIU", "COMMIT", `[${voicing.map(noteName).join(" ")}] lift=${lift.toFixed(2)}`, finalNoteId, "COMMIT");
+            state.stats.compVoicings++; state.stats.liftSum += lift; state.stats.liftCount++;
+            voicing.forEach(p => state.rollNotes.push({ tick: state.tick, pitch: p, kind: "comp" }));
+            playComping(voicing, beatSec * (isRest ? 1.2 : 0.75));
+          } else {
+            state.stats.compSilences++; state.stats.liftSum += 0.85; state.stats.liftCount++;
+          }
+        }
+      } else { state.stats.compSilences++; }
+
+      if (state.pendingApplause && state.tick >= state.pendingApplause.releaseAt) {
+        const app = state.pendingApplause; state.pendingApplause = null;
+        pushIU("Audience", "ApplauseIU", "COMMIT", `CLAP(${app.score.toFixed(2)}) — ${app.reason}`, app.anchorId, "APPLAUSE");
+        flashEdge("edge-solo-aud", true); flashEdge("edge-aud-drums", true);
+        state.stats.applauses++; state.stats.applauseSum += app.score;
+        state.energy = Math.min(0.95, Math.max(0.38, state.energy + 0.10 * (app.score - 0.5)));
+        document.getElementById("lbl-aud-badge").textContent = `CLAP (${app.score.toFixed(2)})`;
+        playApplauseBurst();
+      }
+      if (state.tick > 0 && beat === 3 && (bar + 1) % 4 === 0) {
+        const played = state.phraseNotes;
+        const avgC = played.length ? played.reduce((s, n) => s + consonance(n.pitch, n.chord), 0) / played.length : 0.5;
+        const uniq = new Set(played.map(n => n.pitch % 12)).size;
+        const hadRepair = played.some(n => n.isRepair) || state.phraseAdapters > 0;
+        const score = advApplause ? 0.98 : Math.min(1.0, Math.max(0.2, 0.42 * avgC + 0.28 * Math.min(1, uniq / 5) + (hadRepair ? 0.24 : 0.08)));
+        state.pendingApplause = {
+          releaseAt: state.tick + 1, score, anchorId: played.length ? played[played.length - 1].id : finalNoteId,
+          reason: advApplause ? "adversarial_blind_applause" : (hadRepair ? "earned_tension_and_resolution" : "swinging_phrase")
+        };
+        state.phraseNotes = []; state.phraseAdapters = 0;
+      }
+
+      const dissonance = state.stats.consonanceCount ? 1 - (state.stats.consonanceSum / state.stats.consonanceCount) : 0.2;
+      const revokeChurn = Math.min(1, state.stats.revokes / Math.max(1, state.tick + 1));
+      const sharedLoss = 0.55 * dissonance + 0.30 * revokeChurn + 0.0225;
+      const audLoss = state.stats.applauses ? Math.max(0, 1 - state.stats.applauseSum / state.stats.applauses) : 0.40;
+      const compLiftAvg = state.stats.liftCount ? state.stats.liftSum / state.stats.liftCount : 0.7;
+      state.losses = {
+        shared: sharedLoss, audience: audLoss,
+        soloist: 0.35 * sharedLoss + 0.35 * audLoss + 0.30 * dissonance,
+        bass:    0.35 * sharedLoss + 0.00 * audLoss + 0.65 * (0.25 * dissonance),
+        drums:   0.40 * sharedLoss + 0.20 * audLoss + 0.40 * revokeChurn,
+        comping: 0.35 * sharedLoss + 0.15 * audLoss + 0.50 * (1 - compLiftAvg)
+      };
+
+      document.getElementById("lbl-pos").textContent = `Bar ${bar + 1} · Beat ${beat + 1} · Chord ${chord.name}`;
+      document.getElementById("lbl-floor").textContent = `Floor: ${Math.floor(bar / 4) % 2 === 0 ? "Soloist" : "Trading Fours"}`;
+      document.getElementById("lbl-energy").textContent = `Energy: ${state.energy.toFixed(2)}`;
+      document.getElementById("lbl-queued").textContent = "";
+      document.getElementById("sub-drums").textContent = `b${beat + 1} · ${chord.name}`;
+      document.getElementById("sub-bass").textContent = state.stats.vetoes ? `${noteName(bassPitch)} · V:${state.stats.vetoes}` : `Walk ${noteName(bassPitch)}`;
+      document.getElementById("sub-solo").textContent = isRest ? "REST" : `${noteName(finalPitch)}${isRepair ? " ★" : ""}`;
+      document.getElementById("sub-comp").textContent = strolling ? "Muted" : (driftId ? "ADAPT!" : "In Pocket");
+      document.getElementById("last-event-banner").textContent =
+        `Tick ${state.tick}: Bass ${noteName(bassPitch)} | Solo ${isRest ? "REST" : noteName(finalPitch)}${isCurveball ? " (curveball!)" : isRepair ? " (forward-repaired!)" : ""} | ${driftId ? "Bass DriftWarning -> Comping RepairAdapter" : "In Pocket"}`;
+
+      state.tick++;
+      renderAll();
+    }
+
+    const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888";
+
+    function renderLeadSheet() {
+      const grid = document.getElementById("lead-sheet-grid");
+      const activeBar = Math.floor(Math.max(0, state.tick - 1) / 4) % state.chords.length;
+      const activeBeat = Math.max(0, state.tick - 1) % 4;
+      grid.innerHTML = state.chords.map((ch, idx) => {
+        const isAct = state.tick > 0 && idx === activeBar;
+        const dots = [0,1,2,3].map(b => `<span class="dot ${isAct && b === activeBeat ? 'on' : ''}"></span>`).join("");
+        return `<div class="bar-cell ${isAct ? 'active' : ''}"><div class="mono xs">${ch.name}</div><div class="dots">${dots}</div></div>`;
+      }).join("");
+    }
+
+    function renderPianoRoll() {
+      const canvas = document.getElementById("piano-roll"), ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+      const windowTicks = 24, maxTick = Math.max(windowTicks, state.tick), minTick = maxTick - windowTicks;
+      const colW = (W - 44) / windowTicks, yFor = m => H - 18 - ((m - 34) / 50) * (H - 30);
+
+      const yFence = yFor(52);
+      ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = cssVar("--err"); ctx.globalAlpha = 0.6;
+      ctx.beginPath(); ctx.moveTo(40, yFence); ctx.lineTo(W, yFence); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = cssVar("--err"); ctx.font = "11px monospace"; ctx.fillText("Fence", 4, yFence + 4);
+
+      for (let t = minTick; t <= maxTick; t++) {
+        const x = 42 + (t - minTick) * colW;
+        ctx.strokeStyle = cssVar("--border"); ctx.globalAlpha = t % 4 === 0 ? 0.6 : 0.2;
+        ctx.beginPath(); ctx.moveTo(x, 6); ctx.lineTo(x, H - 14); ctx.stroke();
+        if (t % 4 === 0 && t >= 0) { ctx.globalAlpha = 0.85; ctx.fillStyle = cssVar("--muted"); ctx.fillText(`B${Math.floor(t / 4) + 1}`, x + 2, H - 3); }
+      }
+      ctx.globalAlpha = 1;
+
+      for (const n of state.rollNotes) {
+        if (n.tick < minTick || n.tick > maxTick) continue;
+        const x = 42 + (n.tick - minTick) * colW + 2, y = yFor(n.pitch), w = Math.max(8, colW - 4);
+        const h = (n.kind === "comp" || n.kind === "adapter") ? 5 : 8;
+        ctx.fillStyle = n.kind === "bass" ? cssVar("--c2") : n.kind === "comp" ? cssVar("--c5") :
+          (n.kind === "adapter" || n.kind === "repair") ? cssVar("--ok") :
+          n.kind === "curveball" ? cssVar("--warn") : n.kind === "revoked" ? cssVar("--err") : cssVar("--c3");
+        if (n.kind === "revoked") {
+          ctx.globalAlpha = 0.6; ctx.strokeStyle = cssVar("--err"); ctx.strokeRect(x, y - h / 2, w, h);
+          ctx.fillText("×", x + w / 2 - 3, y + 3); ctx.globalAlpha = 1;
+        } else { ctx.fillRect(x, y - h / 2, w, h); }
+      }
+    }
+
+    function renderLossesAndStats() {
+      document.getElementById("stat-repairs").textContent = String(state.stats.repairs);
+      document.getElementById("stat-vetoes").textContent = String(state.stats.vetoes);
+      const tot = state.stats.compVoicings + state.stats.compSilences;
+      document.getElementById("stat-silence").textContent = tot ? `${Math.round((state.stats.compSilences / tot) * 100)}%` : "0%";
+      const rows = [
+        { label:"Shared Ensemble Loss", val:state.losses.shared, color:"var(--c1)", meta:"dissonance + churn" },
+        { label:"Soloist L_solo", val:state.losses.soloist, color:"var(--c3)", meta:"β_aud = 0.35" },
+        { label:"Bass L_bass (Firewall)", val:state.losses.bass, color:"var(--c2)", meta:"β_aud = 0.00" },
+        { label:"Drums L_drums", val:state.losses.drums, color:"var(--c4)", meta:"β_aud = 0.20" },
+        { label:"Comping L_comp", val:state.losses.comping, color:"var(--c5)", meta:"counterfactual lift" }
+      ];
+      document.getElementById("loss-bars").innerHTML = rows.map(r => `
+        <div>
+          <div class="between mono"><span>${r.label} <span class="muted">(${r.meta})</span></span><strong>${r.val.toFixed(3)}</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, Math.round(r.val * 100))}%;background:${r.color};"></div></div>
+        </div>`).join("");
+    }
+
+    function renderIULog() {
+      const box = document.getElementById("iu-log");
+      const list = state.events.filter(e => activeFilter === "ALL" || e.tag === activeFilter).slice(0, 40);
+      box.innerHTML = list.map(e => {
+        const col = (e.updateType === "REVOKE" || e.iuType === "VetoIU") ? "var(--err)" :
+          e.iuType === "DriftWarningIU" ? "var(--warn)" :
+          (e.iuType === "ApplauseIU" || e.iuType === "RepairAdapterIU") ? "var(--ok)" :
+          e.updateType === "ADD" ? "var(--c3)" : "var(--muted)";
+        return `<div class="iu-row"><span><strong style="color:${col}">[${e.updateType}]</strong> ${e.role}.${e.iuType}: ${e.detail}</span><span class="muted">grin←${e.grin}</span></div>`;
+      }).join("");
+    }
+
+    function renderAll() { renderLeadSheet(); renderPianoRoll(); renderLossesAndStats(); renderIULog(); }
+
+    function downloadMidi() {
+      if (!state.rollNotes.length) stepBeat();
+      const tpq = 480, bpm = Number(document.getElementById("rng-bpm").value), us = Math.round(60000000 / bpm);
+      const vlq = v => { const b = [v & 0x7f]; v >>= 7; while (v > 0) { b.push((v & 0x7f) | 0x80); v >>= 7; } return b.reverse(); };
+      const mkTrack = evs => {
+        evs.sort((a, b) => a[0] - b[0]);
+        const out = []; let last = 0;
+        for (const [t, data] of evs) { out.push(...vlq(Math.max(0, t - last)), ...data); last = t; }
+        out.push(0, 0xff, 0x2f, 0);
+        const len = out.length;
+        return [0x4d,0x54,0x72,0x6b,(len>>24)&255,(len>>16)&255,(len>>8)&255,len&255,...out];
+      };
+      const bassEvs = [[0,[0xff,0x51,0x03,(us>>16)&255,(us>>8)&255,us&255]],[0,[0xc0,32]]];
+      const soloEvs = [[0,[0xc1,66]]], compEvs = [[0,[0xc2,4]]];
+      for (const n of state.rollNotes) {
+        if (n.kind === "revoked") continue;
+        const st = n.tick * tpq, en = st + Math.round(tpq * 0.85);
+        if (n.kind === "bass") bassEvs.push([st,[0x90,n.pitch,86]],[en,[0x80,n.pitch,0]]);
+        else if (n.kind === "comp" || n.kind === "adapter") compEvs.push([st,[0x92,n.pitch,72]],[en,[0x82,n.pitch,0]]);
+        else soloEvs.push([st,[0x91,n.pitch,94]],[en,[0x81,n.pitch,0]]);
+      }
+      const hdr = [0x4d,0x54,0x68,0x64,0,0,0,6,0,1,0,3,(tpq>>8)&255,tpq&255];
+      const blob = new Blob([new Uint8Array([...hdr,...mkTrack(bassEvs),...mkTrack(soloEvs),...mkTrack(compEvs)])], { type:"audio/midi" });
+      const url = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = url; a.download = "jazz_retico_jam.mid"; a.click(); URL.revokeObjectURL(url);
+    }
+
+    function smooth(arr, w) {
+      return arr.map((_, i) => {
+        const s = Math.max(0, i - Math.floor(w / 2)), e = Math.min(arr.length, s + w);
+        let sum = 0; for (let k = s; k < e; k++) sum += arr[k]; return sum / (e - s);
+      });
+    }
+    function renderTrainingCharts() {
+      const w = Number(document.getElementById("rng-smooth").value);
+      document.getElementById("lbl-smooth").textContent = `${w} eps`;
+      const reg = BENCHMARK_DATA.regimes;
+      document.getElementById("m-fix-ood").textContent = reg.fixed_role.ood_sitin_eval.composite_score.toFixed(3);
+      document.getElementById("m-fix-rec").textContent = `${(reg.fixed_role.ood_sitin_eval.forward_recovery_rate * 100).toFixed(1)}%`;
+      document.getElementById("m-fix-cmp").textContent = reg.fixed_role.ood_sitin_eval.comping_lift.toFixed(3);
+      document.getElementById("m-mon-ood").textContent = reg.monolithic_shared.ood_sitin_eval.composite_score.toFixed(3);
+      document.getElementById("m-mon-rec").textContent = `${(reg.monolithic_shared.ood_sitin_eval.forward_recovery_rate * 100).toFixed(1)}%`;
+      document.getElementById("m-mon-cmp").textContent = reg.monolithic_shared.ood_sitin_eval.comping_lift.toFixed(3);
+      document.getElementById("m-shr-ood").textContent = reg.shared_trunk_role_heads.ood_sitin_eval.composite_score.toFixed(3);
+      document.getElementById("m-shr-rec").textContent = `${(reg.shared_trunk_role_heads.ood_sitin_eval.forward_recovery_rate * 100).toFixed(1)}%`;
+      document.getElementById("m-shr-cmp").textContent = reg.shared_trunk_role_heads.ood_sitin_eval.comping_lift.toFixed(3);
+
+      const c1 = document.getElementById("train-chart"), ctx1 = c1.getContext("2d");
+      const W1 = c1.width, H1 = c1.height, pad = { l:42, r:16, t:14, b:28 };
+      const pw = W1 - pad.l - pad.r, ph = H1 - pad.t - pad.b;
+      ctx1.clearRect(0, 0, W1, H1); ctx1.font = "11px monospace";
+      for (const yv of [0.4, 0.6, 0.8, 1.0]) {
+        const y = pad.t + ph * (1 - (yv - 0.35) / 0.68);
+        ctx1.strokeStyle = cssVar("--border"); ctx1.globalAlpha = 0.5;
+        ctx1.beginPath(); ctx1.moveTo(pad.l, y); ctx1.lineTo(W1 - pad.r, y); ctx1.stroke();
+        ctx1.globalAlpha = 0.9; ctx1.fillStyle = cssVar("--muted"); ctx1.fillText(yv.toFixed(1), 6, y + 4);
+      }
+      ctx1.globalAlpha = 1;
+      const series = [
+        { key:"fixed_role", color:cssVar("--c2") },
+        { key:"monolithic_shared", color:cssVar("--c4") },
+        { key:"shared_trunk_role_heads", color:cssVar("--c1") }
+      ];
+      for (const s of series) {
+        const vals = smooth(reg[s.key].train_curve, w);
+        ctx1.strokeStyle = s.color; ctx1.lineWidth = s.key === "shared_trunk_role_heads" ? 2.6 : 1.8;
+        ctx1.beginPath();
+        vals.forEach((v, i) => {
+          const x = pad.l + (i / (vals.length - 1)) * pw, y = pad.t + ph * (1 - (v - 0.35) / 0.68);
+          if (i === 0) ctx1.moveTo(x, y); else ctx1.lineTo(x, y);
+        });
+        ctx1.stroke();
+      }
+      ctx1.fillStyle = cssVar("--muted");
+      ctx1.fillText("Ep 1", pad.l, H1 - 8); ctx1.fillText("Ep 30", pad.l + pw / 2 - 14, H1 - 8); ctx1.fillText("Ep 60", W1 - pad.r - 32, H1 - 8);
+
+      const c2 = document.getElementById("ood-chart"), ctx2 = c2.getContext("2d");
+      const W2 = c2.width, H2 = c2.height, p2 = { l:38, r:12, t:16, b:36 };
+      const pw2 = W2 - p2.l - p2.r, ph2 = H2 - p2.t - p2.b;
+      ctx2.clearRect(0, 0, W2, H2); ctx2.font = "11px monospace";
+      for (const yv of [0.0, 0.25, 0.5, 0.75, 1.0]) {
+        const y = p2.t + ph2 * (1 - yv);
+        ctx2.strokeStyle = cssVar("--border"); ctx2.globalAlpha = 0.45;
+        ctx2.beginPath(); ctx2.moveTo(p2.l, y); ctx2.lineTo(W2 - p2.r, y); ctx2.stroke();
+        ctx2.globalAlpha = 0.9; ctx2.fillStyle = cssVar("--muted"); ctx2.fillText(yv.toFixed(2), 4, y + 4);
+      }
+      ctx2.globalAlpha = 1;
+      const metrics = [
+        { k:"composite_score", label:"OOD Score" },
+        { k:"forward_recovery_rate", label:"Fwd Recov" },
+        { k:"comping_lift", label:"Comp Lift" }
+      ];
+      const gw = pw2 / metrics.length, bw = Math.min(28, (gw - 22) / 3);
+      metrics.forEach((m, gi) => {
+        const gx = p2.l + gi * gw + 10;
+        series.forEach((s, si) => {
+          const val = reg[s.key].ood_sitin_eval[m.k], bh = val * ph2;
+          ctx2.fillStyle = s.color; ctx2.fillRect(gx + si * (bw + 4), p2.t + ph2 - bh, bw, bh);
+        });
+        ctx2.fillStyle = cssVar("--muted"); ctx2.fillText(m.label, gx + 4, H2 - 12);
+      });
+    }
+
+    function togglePlay() {
+      const btn = document.getElementById("btn-play");
+      if (timerId) { clearInterval(timerId); timerId = null; btn.textContent = "Play Live Jam"; }
+      else { stepBeat(); timerId = setInterval(stepBeat, Math.round(60000 / Number(document.getElementById("rng-bpm").value))); btn.textContent = "Pause Jam"; }
+    }
+    document.getElementById("btn-play").addEventListener("click", togglePlay);
+    document.getElementById("btn-step").addEventListener("click", stepBeat);
+    document.getElementById("btn-reset").addEventListener("click", () => { if (timerId) togglePlay(); state = createFreshState(); renderAll(); });
+    document.getElementById("btn-midi").addEventListener("click", downloadMidi);
+    document.getElementById("sel-sheet").addEventListener("change", () => { const p = Boolean(timerId); if (p) togglePlay(); state = createFreshState(); renderAll(); if (p) togglePlay(); });
+    document.getElementById("rng-bpm").addEventListener("input", e => {
+      document.getElementById("lbl-bpm").textContent = `${e.target.value} BPM`;
+      if (timerId) { clearInterval(timerId); timerId = setInterval(stepBeat, Math.round(60000 / Number(e.target.value))); }
+    });
+    document.getElementById("btn-curveball").addEventListener("click", () => { state.queuedPerturbation = "curveball"; document.getElementById("lbl-queued").textContent = "Queued: Soft Curveball on next beat"; });
+    document.getElementById("btn-veto").addEventListener("click", () => { state.queuedPerturbation = "hard"; document.getElementById("lbl-queued").textContent = "Queued: Hard Violation (Bass Veto) on next beat"; });
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeFilter = btn.dataset.filter;
+        document.querySelectorAll(".filter-btn").forEach(b => b.classList.toggle("btn-primary", b === btn));
+        renderIULog();
+      });
+    });
+    function selectTab(which) {
+      const isStudio = which === "studio";
+      document.getElementById("tab-studio").setAttribute("aria-selected", String(isStudio));
+      document.getElementById("tab-training").setAttribute("aria-selected", String(!isStudio));
+      document.getElementById("panel-studio").classList.toggle("hidden", !isStudio);
+      document.getElementById("panel-training").classList.toggle("hidden", isStudio);
+      if (!isStudio) renderTrainingCharts();
+    }
+    document.getElementById("tab-studio").addEventListener("click", () => selectTab("studio"));
+    document.getElementById("tab-training").addEventListener("click", () => selectTab("training"));
+    document.getElementById("rng-smooth").addEventListener("input", renderTrainingCharts);
+    document.getElementById("btn-theme").addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme");
+      document.documentElement.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
+      renderAll(); renderTrainingCharts();
+    });
+    window.addEventListener("keydown", e => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+      if (e.code === "Space") { e.preventDefault(); togglePlay(); }
+      else if (e.key.toLowerCase() === "c") document.getElementById("btn-curveball").click();
+      else if (e.key.toLowerCase() === "v") document.getElementById("btn-veto").click();
+    });
+
+    state = createFreshState();
+    renderAll();
+  </script>
+</body>
+</html>
