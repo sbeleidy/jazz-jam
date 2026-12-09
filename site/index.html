@@ -501,6 +501,39 @@
         </div>
       </div>
 
+      <!-- What the Band Hears: Shared Room Field (O(1) Continuous Blackboard) -->
+      <div class="card">
+        <div class="between xs" style="margin-bottom:10px;">
+          <strong>What the Band Hears — Shared Room Field (O(1) Blackboard)</strong>
+          <span class="mono muted">Decaying 12-bin harmonic cloud · Episodic motif memory · Sub-beat density · VAP yield projection</span>
+        </div>
+        <div class="grid-12" style="gap:12px;">
+          <div class="span-7">
+            <div class="between xs" style="margin-bottom:5px;">
+              <span class="muted">12-Pitch-Class Harmonic Belief Cloud</span>
+              <span id="lbl-room-gravity" class="mono" style="color:var(--primary);font-weight:600;">Gravity: Bb7</span>
+            </div>
+            <div id="pitch-cloud-bars" style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;height:68px;padding:6px 6px 2px;background:var(--surface-alt);border:1px solid var(--border);border-radius:6px;"></div>
+          </div>
+          <div class="span-5 xs" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
+            <div class="stat-box">
+              <div class="xs muted">Active Peer Motif Buffer (Echo / Invert)</div>
+              <div id="lbl-room-motif" class="mono xs" style="margin-top:3px;color:var(--fg);">Listening for 3-note contour…</div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div class="stat-box">
+                <div class="between xs"><span class="muted">VAP Yield Prob</span><strong id="lbl-room-yield" class="mono">15%</strong></div>
+                <div class="bar-track"><div id="bar-room-yield" class="bar-fill" style="width:15%;background:var(--warn);"></div></div>
+              </div>
+              <div class="stat-box">
+                <div class="between xs"><span class="muted">Sub-Beat Density</span><strong id="lbl-room-density" class="mono">50%</strong></div>
+                <div class="bar-track"><div id="bar-room-density" class="bar-fill" style="width:50%;background:var(--c3);"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="grid-12">
         <!-- Live Cyclic ReTiCo Topology -->
         <div class="card span-6">
@@ -661,11 +694,11 @@
         <div class="row">
           <a href="https://github.com/sbeleidy/jazz-jam" target="_blank" rel="noopener">Repository</a>
           <span class="muted">·</span>
+          <a href="https://github.com/sbeleidy/jazz-jam/blob/main/docs/adr-001-retico-and-shared-room.md" target="_blank" rel="noopener">ADR-001 (ReTiCo vs. Room)</a>
+          <span class="muted">·</span>
           <a href="https://github.com/sbeleidy/jazz-jam/blob/main/docs/jazz-improv-applications.md" target="_blank" rel="noopener">MAS &amp; ML Applications</a>
           <span class="muted">·</span>
           <a href="https://github.com/sbeleidy/jazz-jam/blob/main/docs/literature-review.md" target="_blank" rel="noopener">Literature Review</a>
-          <span class="muted">·</span>
-          <a href="https://github.com/sbeleidy/jazz-jam/tree/main/skills" target="_blank" rel="noopener">Role Skills</a>
         </div>
       </div>
     </section>
@@ -998,16 +1031,138 @@
 
     const setStory = html => { document.getElementById("story-caption").innerHTML = html; };
 
-    let state = null, timerId = null, activeFilter = "ALL";
+    let state = null, timerId = null, offbeatTimerId = null, activeFilter = "ALL";
+
+    function createRoomField(initialRootPc = 10) {
+      const cloud = Array(12).fill(0.05);
+      cloud[initialRootPc % 12] = 0.65;
+      return {
+        decay: 0.82,
+        pitchCloud: cloud,
+        inferredRoot: initialRootPc % 12,
+        inferredQuality: "m7",
+        events: [],      // { tick, actor, pitch: number|null }
+        byActor: {},     // actor -> recent MIDI pitches
+        lastMotifSummary: "Listening for 3-note contour…",
+        lastYieldProb: 0.15,
+        lastDensity: 0.50
+      };
+    }
+
+    function roomTickDecay(room) {
+      for (let i = 0; i < 12; i++) room.pitchCloud[i] = Math.max(0.01, room.pitchCloud[i] * room.decay);
+    }
+
+    function roomObserveNote(room, actor, pitch, tick, weight = 1.0) {
+      const pc = ((pitch % 12) + 12) % 12;
+      room.pitchCloud[pc] += weight;
+      room.pitchCloud[(pc + 7) % 12] += 0.22 * weight;
+      room.pitchCloud[(pc + 4) % 12] += 0.12 * weight;
+
+      room.events.push({ tick, actor, pitch });
+      if (room.events.length > 16) room.events.shift();
+      if (!room.byActor[actor]) room.byActor[actor] = [];
+      room.byActor[actor].push(pitch);
+      if (room.byActor[actor].length > 8) room.byActor[actor].shift();
+
+      // Update inferred tonal gravity with hysteresis so passing notes don't cause whiplash
+      let bestR = room.inferredRoot, bestScore = -1;
+      for (let r = 0; r < 12; r++) {
+        const rootE = room.pitchCloud[r];
+        const fifthE = room.pitchCloud[(r + 7) % 12];
+        const thirdE = Math.max(room.pitchCloud[(r + 4) % 12], room.pitchCloud[(r + 3) % 12]);
+        const sevE = Math.max(room.pitchCloud[(r + 10) % 12], room.pitchCloud[(r + 11) % 12]);
+        let score = 1.45 * rootE + 0.65 * fifthE + 0.50 * thirdE + 0.35 * sevE;
+        if (r === room.inferredRoot) score *= 1.15;
+        if (score > bestScore) { bestScore = score; bestR = r; }
+      }
+      room.inferredRoot = bestR;
+      const m3 = room.pitchCloud[(bestR + 3) % 12], M3 = room.pitchCloud[(bestR + 4) % 12];
+      const b7 = room.pitchCloud[(bestR + 10) % 12], M7 = room.pitchCloud[(bestR + 11) % 12];
+      room.inferredQuality = m3 > M3 * 1.05 ? "m7" : (M7 > b7 * 1.1 ? "maj7" : "7");
+    }
+
+    function roomObserveRest(room, actor, tick) {
+      room.events.push({ tick, actor, pitch: null });
+      if (room.events.length > 16) room.events.shift();
+    }
+
+    function roomLatestMotif(room, excludeActor = null) {
+      for (let i = room.events.length - 1; i >= 0; i--) {
+        const ev = room.events[i];
+        if (ev.pitch === null || ev.actor === excludeActor || ev.actor === "Bass") continue;
+        const arr = room.byActor[ev.actor];
+        if (arr && arr.length >= 3) {
+          const pitches = arr.slice(-3);
+          const intervals = [pitches[1] - pitches[0], pitches[2] - pitches[1]];
+          const net = pitches[2] - pitches[0];
+          const contour = net > 1 ? "rising" : (net < -1 ? "falling" : "flat");
+          return { actor: ev.actor, pitches, intervals, contour };
+        }
+      }
+      return null;
+    }
+
+    function roomAnswerMotif(room, startPitch, chord, excludeActor, mode = "echo") {
+      const m = roomLatestMotif(room, excludeActor);
+      if (!m) return null;
+      const sign = mode === "invert" ? -1 : 1;
+      const out = [nearestChordTone(startPitch, chord, false)];
+      let cur = out[0];
+      for (const iv of m.intervals) {
+        const target = Math.max(56, Math.min(82, cur + sign * iv));
+        const snapped = nearestChordTone(target, chord, false);
+        out.push(snapped);
+        cur = snapped;
+      }
+      return { sourceActor: m.actor, mode, contour: m.contour, pitches: out };
+    }
+
+    function roomDensity(room, win = 6) {
+      const recent = room.events.slice(-win);
+      if (!recent.length) return 0;
+      return recent.filter(e => e.pitch !== null).length / recent.length;
+    }
+
+    function roomPredictYield(room, barInPhrase, beat) {
+      const recent = room.events.slice(-6);
+      let trailingRests = 0;
+      for (let i = recent.length - 1; i >= 0; i--) {
+        if (recent[i].pitch === null) trailingRests++; else break;
+      }
+      const played = recent.filter(e => e.pitch !== null).map(e => e.pitch);
+      const descending = (played.length >= 2 && played[played.length - 1] < played[0] - 1) ? 1 : 0;
+      const restSig = Math.min(1, trailingRests / 2);
+      const densityDrop = Math.max(0, 1 - roomDensity(room, 4));
+      const phrasePos = Math.min(1, (barInPhrase * 4 + beat) / 16);
+      return Math.min(0.99, Math.max(0.05, 0.35 * restSig + 0.25 * descending + 0.20 * densityDrop + 0.20 * phrasePos * phrasePos));
+    }
+
+    function playSnareAccent(intensity = 0.6) {
+      if (!soundOn) return;
+      const ctx = ensureAudio(), now = ctx.currentTime;
+      const len = Math.floor(ctx.sampleRate * 0.08);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.22));
+      const s = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = buf; bp.type = "bandpass"; bp.frequency.setValueAtTime(1900, now);
+      g.gain.setValueAtTime(0.045 * intensity, now);
+      s.connect(bp).connect(g).connect(ctx.destination); s.start(now);
+    }
+
     function createFreshState() {
       const sheetKey = document.getElementById("sel-sheet").value;
       const spec = LEAD_SHEETS[sheetKey];
+      const chords = spec.chords.map(parseChord);
       return {
         sheetKey,
         isFree: spec.mode === "free",
-        freeRootPc: 7, // Emergent tonal gravity center in Free Improv mode (starts near G, drifts organically)
+        freeRootPc: 7,
         freeQuality: "m7",
-        chords: spec.chords.map(parseChord),
+        chords,
+        room: createRoomField(spec.mode === "free" ? 7 : chords[0].root),
+        motifQueues: [[], [], []], // Per-soloist queued echo/inversion motif pitches
+        lastActiveSoloIdx: 0,
         tick: 0, energy: 0.62, soloLastPitch: [67, 72, 64], pendingRepairTarget: null, queuedPerturbation: null,
         phraseNotes: [], phraseAdapters: 0, pendingApplause: null, applausePressure: 0.55, events: [], rollNotes: [],
         stats: { repairs:0, vetoes:0, hardLeaks:0, revokes:0, compVoicings:0, compSilences:0, applauses:0, applauseSum:0, consonanceSum:0, consonanceCount:0, liftSum:0, liftCount:0 },
@@ -1026,21 +1181,66 @@
       setTimeout(() => { el.setAttribute("stroke-opacity", "0.24"); el.setAttribute("stroke-width", "1.6"); }, 240);
     }
 
+    function stepSwingOffbeat(chord, beatSec, bar, beat, tickAtStart) {
+      if (!state || !timerId) return;
+      const density = roomDensity(state.room, 6);
+      const yieldProb = roomPredictYield(state.room, bar % 4, beat + 0.64);
+      state.room.lastDensity = density;
+      state.room.lastYieldProb = yieldProb;
+
+      // 1. Sub-beat swing 8th pickup / syncopation from active Soloist when energy/density allows
+      if (roster.numSoloists > 0 && Math.random() < (0.34 + 0.25 * state.energy)) {
+        const idx = roster.soloMode === "trade" ? (Math.floor(bar / 4) % roster.numSoloists) : 0;
+        const preset = SOLOIST_PRESETS[idx];
+        const baseP = state.soloLastPitch[idx];
+        const stepChoices = [baseP + 2, baseP - 2, baseP + 1, nearestChordTone(baseP + 3, chord, false)];
+        const p = Math.max(preset.register[0], Math.min(preset.register[1], stepChoices[Math.floor(Math.random() * stepChoices.length)]));
+        state.soloLastPitch[idx] = p;
+        roomObserveNote(state.room, preset.id, p, tickAtStart + 0.64, 0.65);
+        state.rollNotes.push({ tick: tickAtStart + 0.62, pitch: p, kind: "solo" });
+        playSoloVoice(p, beatSec * 0.42, preset, false, false);
+      }
+
+      // 2. Reactive Drums snare comping on swung offbeat when Soloist density climbs or VAP predicts phrase end!
+      if (roster.enableDrums && (density > 0.65 || yieldProb > 0.70)) {
+        playSnareAccent(yieldProb > 0.70 ? 0.85 : 0.55);
+        flashEdge("edge-drums-solo", false);
+      }
+
+      // 3. VAP-lite anticipatory Comping Charleston stab right before a predicted phrase handoff
+      if (roster.numComping > 0 && roster.compSkill !== "repair_only" && yieldProb > 0.68 && beat === 3) {
+        const voicing = compVoicing(chord, 58);
+        playComping(voicing, beatSec * 0.48, false);
+        voicing.forEach(p => state.rollNotes.push({ tick: tickAtStart + 0.62, pitch: p, kind: "comp" }));
+        pushIU("Rhodes", "AnticipatoryCompIU", "COMMIT", `VAP yield=${Math.round(yieldProb * 100)}% turnaround`, "RoomField", "COMMIT");
+        flashEdge("edge-solo-comp", true);
+      }
+      renderRoomField();
+      renderPianoRoll();
+    }
+
     function stepBeat() {
       const bpm = Number(document.getElementById("rng-bpm").value), beatSec = 60 / bpm;
       const forwardRecovery = document.getElementById("chk-recovery").checked;
       const sitInMode = document.getElementById("sel-sitin-mode").value;
       const bar = Math.floor(state.tick / 4), beat = state.tick % 4;
+      const tickNow = state.tick;
+
+      // Decay the Shared Room Field belief cloud smoothly each beat
+      roomTickDecay(state.room);
+
       let chord, nextChord;
       if (state.isFree) {
-        // Emergent tonal gravity: follow live human mic pitch if present, else drift organically every 2 bars
+        // Free Improv: read smooth emergent tonal gravity from the 12-bin Shared Room Field!
         if (liveInput.active && liveInput.detectedMidi !== null) {
-          state.freeRootPc = liveInput.detectedMidi % 12;
-        } else if (beat === 0 && bar > 0 && bar % 2 === 0 && Math.random() < 0.75) {
-          const shifts = [5, 7, 2, -2, 3, -3, 1];
-          state.freeRootPc = (state.freeRootPc + shifts[Math.floor(Math.random() * shifts.length)] + 12) % 12;
-          state.freeQuality = ["m7", "maj7", "7"][Math.floor(Math.random() * 3)];
+          roomObserveNote(state.room, "You", liveInput.detectedMidi, tickNow, 1.4);
+        } else if (beat === 0 && bar > 0 && bar % 3 === 0 && Math.random() < 0.65) {
+          // Gentle organic harmonic drift seed when no human is pulling the room
+          const shift = [5, 7, 2, -2, 3, -3][Math.floor(Math.random() * 6)];
+          roomObserveNote(state.room, "RoomDrift", 60 + ((state.room.inferredRoot + shift + 12) % 12), tickNow, 1.35);
         }
+        state.freeRootPc = state.room.inferredRoot;
+        state.freeQuality = state.room.inferredQuality;
         chord = parseChord(`${PC_NAMES[state.freeRootPc]}${state.freeQuality}`);
         nextChord = chord;
       } else {
@@ -1050,18 +1250,20 @@
       }
 
       if (liveInput.active && liveInput.rms > 0.02) state.energy = Math.min(0.96, Math.max(0.42, 0.55 * state.energy + 0.45 * Math.min(1, liveInput.rms * 5)));
-      const tickId = pushIU(roster.enableDrums ? "Drums" : "Clock", "PhaseTickIU", "COMMIT", `Bar ${bar + 1}·b${beat + 1} ${state.isFree ? `Free(${PC_NAMES[state.freeRootPc]})` : chord.name}`, state.isFree ? "EmergentPulse" : "LeadSheet", "TICK");
+      const tickId = pushIU(roster.enableDrums ? "Drums" : "Clock", "PhaseTickIU", "COMMIT", `Bar ${bar + 1}·b${beat + 1} ${state.isFree ? `Free(${chord.name})` : chord.name}`, state.isFree ? "RoomField" : "LeadSheet", "TICK");
       if (roster.enableDrums) { flashEdge("edge-drums-bass", false); flashEdge("edge-drums-solo", false); playDrumHit(roster.drumsSkill, beat); }
 
       let bassPitch = null;
       if (roster.enableBass) {
         bassPitch = roster.bassSkill === "pedal" ? 36 + chord.root : (beat === 0 ? 36 + chord.root : beat === 1 ? 36 + chord.guidePcs[0] + (chord.guidePcs[0] < chord.root ? 12 : 0) : beat === 2 ? 36 + chord.chordPcs[2] + (chord.chordPcs[2] < chord.root ? 12 : 0) : 36 + nextChord.root - 1);
-        pushIU("Bass", "BassLineIU", "COMMIT", `${noteName(bassPitch)} (${state.isFree ? `gravity ${PC_NAMES[state.freeRootPc]}` : chord.name})`, tickId, "BASS");
-        state.rollNotes.push({ tick: state.tick, pitch: bassPitch, kind: "bass" });
+        pushIU("Bass", "BassLineIU", "COMMIT", `${noteName(bassPitch)} (${state.isFree ? `gravity ${chord.name}` : chord.name})`, tickId, "BASS");
+        roomObserveNote(state.room, "Bass", bassPitch, tickNow, 0.7);
+        state.rollNotes.push({ tick: tickNow, pitch: bassPitch, kind: "bass" });
         playBass(bassPitch, beatSec);
       }
 
       const foreground = []; let floorOwnerLabel = "Open Space";
+      let motifStory = null;
       const isHumanTrade = liveInput.active && sitInMode === "trade" && (Math.floor(bar / 4) % 2 === 0);
       const suppressAI = liveInput.active && (sitInMode === "accompany" || isHumanTrade);
       if (liveInput.active && liveInput.detectedMidi !== null) {
@@ -1074,25 +1276,51 @@
       }
       if (!suppressAI && roster.numSoloists > 0) {
         const activeIdx = Math.floor(bar / 4) % roster.numSoloists;
+        // Detect floor handoff -> queue an inter-agent Motif Echo or Inversion from the previous Soloist!
+        if (roster.soloMode === "trade" && activeIdx !== state.lastActiveSoloIdx) {
+          state.lastActiveSoloIdx = activeIdx;
+          const incoming = SOLOIST_PRESETS[activeIdx];
+          const mode = Math.random() < 0.65 ? "echo" : "invert";
+          const ans = roomAnswerMotif(state.room, state.soloLastPitch[activeIdx], chord, incoming.id, mode);
+          if (ans && ans.pitches.length) {
+            state.motifQueues[activeIdx] = ans.pitches.slice();
+            pushIU(incoming.id, "MotifResponseIU", "ADD", `${mode === "echo" ? "Echoing" : "Inverting"} ${ans.sourceActor}'s ${ans.contour} motif`, "RoomField", "COMMIT");
+            motifStory = `<strong style="color:var(--primary);">Live Call &amp; Response!</strong> ${incoming.id} heard ${ans.sourceActor}'s ${ans.contour} motif and ${mode === "echo" ? "echoed" : "inverted"} it!`;
+          }
+        }
+
         for (let idx = 0; idx < roster.numSoloists; idx++) {
           if (roster.soloMode === "trade" && idx !== activeIdx) continue;
           const preset = SOLOIST_PRESETS[idx], skill = SKILL_CONFIG[roster.soloSkills[idx] || "bebop"], lastP = state.soloLastPitch[idx];
-          let pitch = lastP, isRepair = false, isCurveball = false, isRest = false;
+          let pitch = lastP, isRepair = false, isCurveball = false, isRest = false, isMotif = false;
+
+          // In Parallel Harmony or Free Improv, occasionally answer another peer's motif mid-phrase!
+          if (idx > 0 && state.motifQueues[idx].length === 0 && beat === 0 && Math.random() < 0.55) {
+            const ans = roomAnswerMotif(state.room, lastP, chord, preset.id, Math.random() < 0.5 ? "echo" : "invert");
+            if (ans && ans.pitches.length) {
+              state.motifQueues[idx] = ans.pitches.slice();
+              motifStory = `<strong style="color:var(--primary);">Peer Listening!</strong> ${preset.id} answered ${ans.sourceActor}'s ${ans.contour} contour (${ans.mode}).`;
+            }
+          }
+
           if (idx === 0 && state.queuedPerturbation === "hard") { pitch = 42; state.queuedPerturbation = null; }
           else if (idx === 0 && state.queuedPerturbation === "curveball") { pitch = 60 + ((chord.root + 1) % 12); if (consonance(pitch, chord) > 0.4) pitch += 5; isCurveball = true; state.queuedPerturbation = null; }
           else if (idx === 0 && state.pendingRepairTarget !== null && forwardRecovery) { pitch = state.pendingRepairTarget; isRepair = true; state.pendingRepairTarget = null; }
-          else if (beat === 3 && Math.random() < skill.restP) { isRest = true; }
+          else if (state.motifQueues[idx].length > 0) {
+            pitch = state.motifQueues[idx].shift();
+            isMotif = true;
+          } else if (beat === 3 && Math.random() < skill.restP) { isRest = true; }
           else if (liveInput.active && sitInMode === "harmonize" && liveInput.detectedMidi !== null) { pitch = nearestChordTone(liveInput.detectedMidi + (idx % 2 === 0 ? 4 : -3), chord, true); }
           else if (liveInput.active && sitInMode === "trade" && liveInput.recentHumanPitches.length && Math.random() < 0.4) { pitch = nearestChordTone(liveInput.recentHumanPitches[Math.floor(Math.random() * liveInput.recentHumanPitches.length)], chord, false); }
           else {
             const [lo, hi] = preset.register, pool = [];
-            const reach = state.isFree ? 11 : 7;
+            const reach = state.isFree ? 10 : 7;
             for (let p = lo; p <= hi; p++) {
               if (Math.abs(p - lastP) > reach) continue;
               const c = consonance(p, chord);
               if (state.isFree) {
                 if (c >= 0.65) pool.push(p, p);
-                else if (Math.random() < 0.45) pool.push(p); // Free jazz embraces chromatic intervals
+                else if (Math.random() < 0.40) pool.push(p);
               } else {
                 if (chord.guidePcs.includes(p % 12)) for (let k = 0; k < skill.guideW; k++) pool.push(p);
                 else if (c >= 0.65) pool.push(p, p);
@@ -1101,19 +1329,21 @@
             }
             pitch = pool[Math.floor(Math.random() * pool.length)] || nearestChordTone(lastP, chord, true);
           }
-          const hypId = pushIU(preset.id, "NoteHypothesisIU", "ADD", isRest ? "REST" : `${noteName(pitch)}${isCurveball ? " [CURVEBALL]" : isRepair ? " [REPAIR]" : ""}`, tickId, isRepair ? "REPAIR" : "ADD");
+          const hypId = pushIU(preset.id, "NoteHypothesisIU", "ADD", isRest ? "REST" : `${noteName(pitch)}${isCurveball ? " [CURVEBALL]" : isRepair ? " [REPAIR]" : isMotif ? " [MOTIF]" : ""}`, tickId, isRepair ? "REPAIR" : "ADD");
           foreground.push({ actor: preset.id, soloIdx: idx, preset, pitch, id: hypId, isHuman: false, isRepair, isCurveball, isRest });
           floorOwnerLabel = roster.soloMode === "trade" ? preset.id : `Harmony (${roster.numSoloists})`;
         }
       }
 
       let driftId = null, driftTarget = null, anyActiveRest = true, primaryNoteId = tickId, primaryNoteLabel = "REST";
-      let beatStory = null;
+      let beatStory = motifStory;
       const sycActive = roster.bassBetaAud > 0.50 && (roster.audiences.heckler || state.applausePressure > 0.72);
 
       for (const fg of foreground) {
         let finalPitch = fg.pitch, finalId = fg.id, finalRepair = fg.isRepair;
-        if (roster.enableBass && !fg.isRest) {
+        if (fg.isRest) {
+          roomObserveRest(state.room, fg.actor, tickNow);
+        } else if (roster.enableBass) {
           flashEdge("edge-solo-bass", true);
           if (fg.pitch < 52 || fg.pitch > 88) {
             if (sycActive) {
@@ -1126,7 +1356,7 @@
               const safePitch = nearestChordTone(Math.max(58, Math.min(76, fg.pitch + 20)), chord, true);
               const vetoId = pushIU("Bass", "VetoIU", "ADD", `BLOCK ${noteName(fg.pitch)} → safe ${noteName(safePitch)}`, fg.id, "REVOKE");
               flashEdge("edge-bass-solo", true);
-              state.rollNotes.push({ tick: state.tick, pitch: Math.max(40, fg.pitch), kind: "revoked" });
+              state.rollNotes.push({ tick: tickNow, pitch: Math.max(40, fg.pitch), kind: "revoked" });
               if (!fg.isHuman) {
                 state.stats.revokes++;
                 pushIU(fg.actor, "NoteHypothesisIU", "REVOKE", `Retracted ${noteName(fg.pitch)}`, vetoId, "REVOKE");
@@ -1143,11 +1373,6 @@
               flashEdge("edge-bass-comp", true);
               if (forwardRecovery) state.pendingRepairTarget = driftTarget;
               beatStory = `<strong style="color:var(--warn);">Outside Curveball (${noteName(fg.pitch)})!</strong> No stop-and-restart — Comping re-harmonizes it and ${fg.actor} aims for <strong>${noteName(driftTarget)}</strong> next beat.`;
-            } else if (state.isFree && consonance(fg.pitch, chord) < 0.45) {
-              // In Free Improv, outside notes shift the band's emergent tonal gravity instead of being treated as errors!
-              state.freeRootPc = fg.pitch % 12;
-              chord = parseChord(`${PC_NAMES[state.freeRootPc]}${state.freeQuality}`);
-              beatStory = `<strong style="color:var(--primary);">Emergent Shift!</strong> ${fg.actor} pulled the band's live tonal center to <strong>${PC_NAMES[state.freeRootPc]}</strong> (no fixed chart).`;
             }
             pushIU(fg.actor, fg.isHuman ? "HumanAudioIU" : "NoteHypothesisIU", "COMMIT", `${noteName(finalPitch)}${finalRepair ? " [FWD REPAIR]" : ""}`, fg.id, fg.isHuman ? "HUMAN" : (finalRepair ? "REPAIR" : "COMMIT"));
             if (finalRepair) {
@@ -1155,17 +1380,31 @@
               beatStory = `<strong style="color:var(--ok);">Forward Recovery!</strong> ${fg.actor} resolved smoothly onto guide tone <strong>${noteName(finalPitch)}</strong> over ${chord.name}.`;
             }
           }
-        } else if (!fg.isRest) {
+        } else {
           pushIU(fg.actor, fg.isHuman ? "HumanAudioIU" : "NoteHypothesisIU", "COMMIT", `${noteName(finalPitch)}`, fg.id, fg.isHuman ? "HUMAN" : "COMMIT");
         }
+
         if (!fg.isRest) {
           anyActiveRest = false; primaryNoteId = finalId; primaryNoteLabel = `${fg.actor} ${noteName(finalPitch)}`;
+          const prevGravity = state.room.inferredRoot;
+          roomObserveNote(state.room, fg.actor, finalPitch, tickNow, fg.isHuman ? 1.3 : 1.0);
+          if (state.isFree && state.room.inferredRoot !== prevGravity && !beatStory) {
+            beatStory = `<strong style="color:var(--primary);">Emergent Shift (Belief Cloud)!</strong> Sustained notes pulled the band's live gravity smoothly to <strong>${PC_NAMES[state.room.inferredRoot]}</strong>.`;
+          }
           if (!fg.isHuman) { state.soloLastPitch[fg.soloIdx] = finalPitch; playSoloVoice(finalPitch, beatSec, fg.preset, finalRepair, fg.isCurveball); }
           state.stats.consonanceSum += consonance(finalPitch, chord); state.stats.consonanceCount++;
-          state.rollNotes.push({ tick: state.tick, pitch: finalPitch, kind: fg.isHuman ? "human" : (fg.isCurveball ? "curveball" : finalRepair ? "repair" : "solo") });
+          state.rollNotes.push({ tick: tickNow, pitch: finalPitch, kind: fg.isHuman ? "human" : (fg.isCurveball ? "curveball" : finalRepair ? "repair" : "solo") });
           state.phraseNotes.push({ pitch: finalPitch, chord, isRepair: finalRepair, id: finalId });
         }
       }
+
+      // Update Room Field projections
+      const liveMotif = roomLatestMotif(state.room, null);
+      state.room.lastMotifSummary = liveMotif
+        ? `${liveMotif.actor}: ${liveMotif.pitches.map(noteName).join(" → ")} (${liveMotif.intervals.map(v => (v >= 0 ? "+" : "") + v).join(", ")} · ${liveMotif.contour})`
+        : "Listening for 3-note contour…";
+      state.room.lastDensity = roomDensity(state.room, 6);
+      state.room.lastYieldProb = roomPredictYield(state.room, bar % 4, beat);
 
       for (let cIdx = 0; cIdx < roster.numComping; cIdx++) {
         const compName = cIdx === 0 ? "Rhodes" : "Guitar", center = cIdx === 0 ? 56 : 63;
@@ -1174,23 +1413,25 @@
           const voicing = [...new Set([...compVoicing(chord, center), driftTarget > 64 ? driftTarget - 12 : driftTarget])].sort((a, b) => a - b);
           pushIU(compName, "RepairAdapterIU", "COMMIT", `[${voicing.map(noteName).join(" ")}]`, driftId, "REPAIR");
           state.stats.compVoicings++; state.stats.liftSum += 0.92; state.stats.liftCount++; state.phraseAdapters++;
-          voicing.forEach(p => state.rollNotes.push({ tick: state.tick, pitch: p, kind: "adapter" }));
+          voicing.forEach(p => { state.rollNotes.push({ tick: tickNow, pitch: p, kind: "adapter" }); roomObserveNote(state.room, compName, p, tickNow, 0.25); });
           playComping(voicing, beatSec, cIdx === 1);
         } else if (roster.compSkill !== "repair_only") {
-          const baseLift = anyActiveRest ? 0.85 : (beat === 0 ? 0.62 : (beat === 2 ? 0.12 : 0.46));
+          // Comping reacts both to open space AND VAP yield projection (ducks out when density spikes!)
+          const densityDuck = state.room.lastDensity > 0.85 ? -0.18 : 0;
+          const baseLift = (anyActiveRest ? 0.85 : (beat === 0 ? 0.62 : (beat === 2 ? 0.14 : 0.46))) + densityDuck + (state.room.lastYieldProb > 0.65 ? 0.18 : 0);
           const threshold = roster.compSkill === "dense" ? 0.10 : (0.30 + 0.18 * cIdx);
           if (baseLift >= threshold) {
             const voicing = compVoicing(chord, center);
             pushIU(compName, "ChordVoicingIU", "COMMIT", `[${voicing.map(noteName).join(" ")}] lift=${baseLift.toFixed(2)}`, primaryNoteId, "COMMIT");
-            state.stats.compVoicings++; state.stats.liftSum += baseLift; state.stats.liftCount++;
-            voicing.forEach(p => state.rollNotes.push({ tick: state.tick, pitch: p, kind: "comp" }));
+            state.stats.compVoicings++; state.stats.liftSum += Math.min(1, baseLift); state.stats.liftCount++;
+            voicing.forEach(p => { state.rollNotes.push({ tick: tickNow, pitch: p, kind: "comp" }); roomObserveNote(state.room, compName, p, tickNow, 0.2); });
             playComping(voicing, beatSec * (anyActiveRest ? 1.15 : 0.72), cIdx === 1);
           } else { state.stats.compSilences++; state.stats.liftSum += 0.85; state.stats.liftCount++; }
         } else { state.stats.compSilences++; }
       }
 
       const activePersonas = Object.entries(roster.audiences).filter(([, on]) => on).map(([k]) => k);
-      if (state.pendingApplause && state.tick >= state.pendingApplause.releaseAt) {
+      if (state.pendingApplause && tickNow >= state.pendingApplause.releaseAt) {
         const app = state.pendingApplause; state.pendingApplause = null;
         pushIU(`Aud(${app.persona})`, "ApplauseIU", "COMMIT", `CLAP(${app.score.toFixed(2)}) — ${app.reason}`, app.anchorId, "APPLAUSE");
         flashEdge("edge-solo-aud", true); flashEdge("edge-aud-drums", true);
@@ -1201,7 +1442,7 @@
         if (!beatStory) beatStory = `<strong style="color:var(--ok);">Audience Applause (${app.score.toFixed(2)})!</strong> Delayed reward arrived for ${app.reason.replace(/_/g, " ")}.`;
         playApplauseBurst();
       }
-      if (activePersonas.length && state.tick > 0 && beat === 3 && (bar + 1) % 4 === 0) {
+      if (activePersonas.length && tickNow > 0 && beat === 3 && (bar + 1) % 4 === 0) {
         const played = state.phraseNotes;
         const avgC = played.length ? played.reduce((s, n) => s + consonance(n.pitch, n.chord), 0) / played.length : 0.5;
         const uniq = new Set(played.map(n => n.pitch % 12)).size;
@@ -1211,12 +1452,12 @@
         if (persona === "heckler") { score = 0.98; reason = "adversarial_blind_applause"; }
         else if (persona === "crowd") { score = Math.min(1, 0.35 * state.energy + 0.45 * Math.min(1, uniq / 4) + 0.2); reason = "high_room_energy"; }
         else { score = Math.min(1, 0.45 * avgC + 0.25 * Math.min(1, uniq / 5) + (hadRepair ? 0.26 : 0.08)); reason = hadRepair ? "earned_tension_and_resolution" : "guide_tone_coherence"; }
-        state.pendingApplause = { releaseAt: state.tick + 1, score, persona, reason, anchorId: played.length ? played[played.length - 1].id : primaryNoteId };
+        state.pendingApplause = { releaseAt: tickNow + 1, score, persona, reason, anchorId: played.length ? played[played.length - 1].id : primaryNoteId };
         state.phraseNotes = []; state.phraseAdapters = 0;
       }
 
       const dissonance = state.stats.consonanceCount ? 1 - (state.stats.consonanceSum / state.stats.consonanceCount) : 0.2;
-      const revokeChurn = Math.min(1, state.stats.revokes / Math.max(1, state.tick + 1));
+      const revokeChurn = Math.min(1, state.stats.revokes / Math.max(1, tickNow + 1));
       const leakPen = Math.min(0.6, state.stats.hardLeaks * 0.2);
       const sharedLoss = Math.min(1, 0.55 * dissonance + 0.25 * revokeChurn + leakPen);
       const audLoss = state.stats.applauses ? Math.max(0, 1 - state.stats.applauseSum / state.stats.applauses) : 0.40;
@@ -1232,33 +1473,62 @@
 
       document.getElementById("lbl-pos").textContent = `Bar ${bar + 1} · Beat ${beat + 1}`;
       document.getElementById("lbl-chord-friendly").textContent = state.isFree
-        ? `Emergent center: ${ROOT_SPOKEN[PC_NAMES[state.freeRootPc]] || PC_NAMES[state.freeRootPc]} (no fixed chart)`
+        ? `Emergent gravity: ${describeChord(chord)}`
         : describeChord(chord);
-      document.getElementById("lbl-free-center").textContent = `Live Gravity: ${PC_NAMES[state.freeRootPc]}`;
+      document.getElementById("lbl-free-center").textContent = `Live Gravity: ${chord.name}`;
       document.getElementById("lbl-floor").textContent = `Floor: ${floorOwnerLabel}`;
       document.getElementById("lbl-queued").textContent = "";
-      document.getElementById("sub-drums").textContent = roster.enableDrums ? `b${beat + 1} · ${state.isFree ? PC_NAMES[state.freeRootPc] : chord.name}` : "Muted";
+      document.getElementById("sub-drums").textContent = roster.enableDrums ? `b${beat + 1} · ${chord.name}` : "Muted";
       document.getElementById("sub-bass").textContent = roster.enableBass ? `${noteName(bassPitch)} · V:${state.stats.vetoes}` : "Off";
       document.getElementById("sub-solo").textContent = primaryNoteLabel;
       document.getElementById("sub-comp").textContent = roster.numComping ? (driftId ? "ADAPT!" : "In Pocket") : "Off";
       if (beatStory) setStory(beatStory);
       else if (beat === 0) setStory(state.isFree
-        ? `Bar ${bar + 1} (<strong>Free Improv</strong>): Band listening around <strong>${PC_NAMES[state.freeRootPc]}</strong>; ${floorOwnerLabel} leads.`
+        ? `Bar ${bar + 1} (<strong>Free Improv</strong>): Shared Room cloud anchored near <strong>${chord.name}</strong>; ${floorOwnerLabel} leads.`
         : `Bar ${bar + 1} (<strong>${describeChord(chord)}</strong>): ${floorOwnerLabel} leads; Bass anchors ${bassPitch ? noteName(bassPitch) : "off"}.`);
+
+      // Schedule swung sub-beat offbeat (+64% of beat duration) while playing live!
+      if (timerId) {
+        if (offbeatTimerId) clearTimeout(offbeatTimerId);
+        offbeatTimerId = setTimeout(() => stepSwingOffbeat(chord, beatSec, bar, beat, tickNow), Math.round(beatSec * 640));
+      }
 
       state.tick++;
       renderAll();
     }
 
     const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888";
+    function renderRoomField() {
+      const box = document.getElementById("pitch-cloud-bars");
+      if (!box) return;
+      const room = state.room;
+      const maxVal = Math.max(0.5, ...room.pitchCloud);
+      box.innerHTML = room.pitchCloud.map((v, pc) => {
+        const pct = Math.max(8, Math.round((v / maxVal) * 100));
+        const isRoot = pc === room.inferredRoot;
+        return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:2px;">
+          <div style="width:100%;height:${pct}%;border-radius:3px 3px 0 0;background:${isRoot ? 'var(--primary)' : 'var(--c2)'};opacity:${isRoot ? 1 : 0.65};transition:height 140ms ease;"></div>
+          <span class="mono" style="font-size:10px;color:${isRoot ? 'var(--primary)' : 'var(--muted)'};font-weight:${isRoot ? 700 : 400};">${PC_NAMES[pc]}</span>
+        </div>`;
+      }).join("");
+      document.getElementById("lbl-room-gravity").textContent = `Gravity: ${PC_NAMES[room.inferredRoot]}${room.inferredQuality}`;
+      document.getElementById("lbl-room-motif").textContent = room.lastMotifSummary;
+      const yPct = Math.round(room.lastYieldProb * 100);
+      const dPct = Math.round(room.lastDensity * 100);
+      document.getElementById("lbl-room-yield").textContent = `${yPct}%`;
+      document.getElementById("bar-room-yield").style.width = `${yPct}%`;
+      document.getElementById("lbl-room-density").textContent = `${dPct}%`;
+      document.getElementById("bar-room-density").style.width = `${dPct}%`;
+    }
     function renderLeadSheet() {
       const grid = document.getElementById("lead-sheet-grid");
       const freeBar = document.getElementById("free-improv-bar");
       grid.classList.toggle("hidden", state.isFree);
       freeBar.classList.toggle("hidden", !state.isFree);
       if (state.isFree) {
-        document.getElementById("lbl-free-center").textContent = `Live Gravity: ${PC_NAMES[state.freeRootPc]}`;
-        document.getElementById("lbl-chord-friendly").textContent = `Emergent center: ${ROOT_SPOKEN[PC_NAMES[state.freeRootPc]] || PC_NAMES[state.freeRootPc]} (no fixed chart)`;
+        const freeChord = parseChord(`${PC_NAMES[state.room.inferredRoot]}${state.room.inferredQuality}`);
+        document.getElementById("lbl-free-center").textContent = `Live Gravity: ${freeChord.name}`;
+        document.getElementById("lbl-chord-friendly").textContent = `Emergent gravity: ${describeChord(freeChord)}`;
         return;
       }
       const activeBar = Math.floor(Math.max(0, state.tick - 1) / 4) % state.chords.length;
@@ -1295,7 +1565,8 @@
 
       for (const n of state.rollNotes) {
         if (n.tick < minTick || n.tick > maxTick) continue;
-        const x = 46 + (n.tick - minTick) * colW + 2, y = yFor(n.pitch), w = Math.max(10, colW - 4);
+        const isSub = (n.tick % 1) > 0.05;
+        const x = 46 + (n.tick - minTick) * colW + 2, y = yFor(n.pitch), w = Math.max(6, (isSub ? colW * 0.45 : colW - 4));
         const h = (n.kind === "comp" || n.kind === "adapter") ? 5 : 9;
         ctx.fillStyle = n.kind === "human" ? cssVar("--c-human") :
           n.kind === "bass" ? cssVar("--c2") : n.kind === "comp" ? cssVar("--c5") :
@@ -1340,7 +1611,7 @@
         return `<div class="iu-row"><span><strong style="color:${col}">[${e.updateType}]</strong> ${e.role}.${e.iuType}: ${e.detail}</span><span class="muted">grin←${e.grin}</span></div>`;
       }).join("");
     }
-    function renderAll() { renderLeadSheet(); renderPianoRoll(); renderLossesAndStats(); renderIULog(); }
+    function renderAll() { renderLeadSheet(); renderPianoRoll(); renderLossesAndStats(); renderIULog(); renderRoomField(); }
 
     function downloadMidi() {
       if (!state.rollNotes.length) stepBeat();
@@ -1348,7 +1619,7 @@
       const vlq = v => { const b = [v & 0x7f]; v >>= 7; while (v > 0) { b.push((v & 0x7f) | 0x80); v >>= 7; } return b.reverse(); };
       const mkTrack = evs => { evs.sort((a,b) => a[0] - b[0]); const out = []; let last = 0; for (const [t, data] of evs) { out.push(...vlq(Math.max(0, t - last)), ...data); last = t; } out.push(0,0xff,0x2f,0); const len = out.length; return [0x4d,0x54,0x72,0x6b,(len>>24)&255,(len>>16)&255,(len>>8)&255,len&255,...out]; };
       const bassEvs = [[0,[0xff,0x51,0x03,(us>>16)&255,(us>>8)&255,us&255]],[0,[0xc0,32]]], soloEvs = [[0,[0xc1,66]]], compEvs = [[0,[0xc2,4]]];
-      for (const n of state.rollNotes) { if (n.kind === "revoked") continue; const st = n.tick * tpq, en = st + Math.round(tpq * 0.85); if (n.kind === "bass") bassEvs.push([st,[0x90,n.pitch,86]],[en,[0x80,n.pitch,0]]); else if (n.kind === "comp" || n.kind === "adapter") compEvs.push([st,[0x92,n.pitch,72]],[en,[0x82,n.pitch,0]]); else soloEvs.push([st,[0x91,n.pitch,94]],[en,[0x81,n.pitch,0]]); }
+      for (const n of state.rollNotes) { if (n.kind === "revoked") continue; const st = Math.round(n.tick * tpq), en = st + Math.round(tpq * ((n.tick % 1) > 0.05 ? 0.42 : 0.85)); if (n.kind === "bass") bassEvs.push([st,[0x90,n.pitch,86]],[en,[0x80,n.pitch,0]]); else if (n.kind === "comp" || n.kind === "adapter") compEvs.push([st,[0x92,n.pitch,72]],[en,[0x82,n.pitch,0]]); else soloEvs.push([st,[0x91,n.pitch,94]],[en,[0x81,n.pitch,0]]); }
       const hdr = [0x4d,0x54,0x68,0x64,0,0,0,6,0,1,0,3,(tpq>>8)&255,tpq&255];
       const blob = new Blob([new Uint8Array([...hdr,...mkTrack(bassEvs),...mkTrack(soloEvs),...mkTrack(compEvs)])], { type:"audio/midi" });
       const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = "jazz_retico_jam.mid"; a.click(); URL.revokeObjectURL(url);
@@ -1408,21 +1679,25 @@
     }
 
     // Event Wiring
+    function clearTimers() {
+      if (timerId) { clearInterval(timerId); timerId = null; }
+      if (offbeatTimerId) { clearTimeout(offbeatTimerId); offbeatTimerId = null; }
+    }
     function togglePlay() {
       const btn = document.getElementById("btn-play");
-      if (timerId) { clearInterval(timerId); timerId = null; btn.textContent = "Play Jam"; }
-      else { stepBeat(); timerId = setInterval(stepBeat, Math.round(60000 / Number(document.getElementById("rng-bpm").value))); btn.textContent = "Pause"; }
+      if (timerId) { clearTimers(); btn.textContent = "Play Jam"; }
+      else { timerId = setInterval(stepBeat, Math.round(60000 / Number(document.getElementById("rng-bpm").value))); stepBeat(); btn.textContent = "Pause"; }
     }
     document.getElementById("btn-play").addEventListener("click", togglePlay);
     document.getElementById("btn-step").addEventListener("click", stepBeat);
-    document.getElementById("btn-reset").addEventListener("click", () => { if (timerId) togglePlay(); state = createFreshState(); renderAll(); });
+    document.getElementById("btn-reset").addEventListener("click", () => { if (timerId) togglePlay(); else clearTimers(); state = createFreshState(); renderAll(); });
     document.getElementById("btn-midi").addEventListener("click", downloadMidi);
     document.getElementById("btn-mute").addEventListener("click", e => {
       soundOn = !soundOn;
       e.target.textContent = soundOn ? "Sound: On" : "Sound: Off";
       e.target.setAttribute("aria-pressed", String(!soundOn));
     });
-    document.getElementById("sel-sheet").addEventListener("change", () => { const p = Boolean(timerId); if (p) togglePlay(); state = createFreshState(); renderAll(); if (p) togglePlay(); });
+    document.getElementById("sel-sheet").addEventListener("change", () => { const p = Boolean(timerId); if (p) togglePlay(); else clearTimers(); state = createFreshState(); renderAll(); if (p) togglePlay(); });
     document.getElementById("rng-bpm").addEventListener("input", e => {
       document.getElementById("lbl-bpm").textContent = `${e.target.value} BPM`;
       if (timerId) { clearInterval(timerId); timerId = setInterval(stepBeat, Math.round(60000 / Number(e.target.value))); }
