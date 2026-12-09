@@ -325,6 +325,39 @@ class FloorYieldIU(SoloistEventIU):
         )
 
 
+class HumanAudioIU(NoteHypothesisIU):
+    """Live pitch + RMS amplitude increment extracted from an external audio/mic stream."""
+
+    @staticmethod
+    def type():
+        return "Human Audio IU"
+
+    def __init__(
+        self,
+        creator=None,
+        iuid=None,
+        previous_iu=None,
+        grounded_in=None,
+        pitch: int = 62,
+        rms: float = 0.5,
+        bar: int = 0,
+        beat: int = 0,
+        **kwargs,
+    ):
+        super().__init__(
+            creator=creator,
+            iuid=iuid,
+            previous_iu=previous_iu,
+            grounded_in=grounded_in,
+            pitch=pitch,
+            velocity=int(min(120, max(55, 60 + 60 * rms))),
+            bar=bar,
+            beat=beat,
+            **kwargs,
+        )
+        self.rms = rms
+
+
 # --- Comping IUs ---
 
 
